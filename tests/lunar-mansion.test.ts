@@ -50,7 +50,7 @@ describe("Lunar Mansion 36-decan mode", () => {
     const cards = [{position:"The matter",card:"Three of Wands",reversed:false}];
     const reading = {id:"a",createdAt:"2026-11-10",method:"lunar" as const,spreadName:"One Card",intention:"What is changing?",cards,initialReading:""};
     const prompt = buildCompanionPrompt(reading);
-    expect(prompt).toContain("LUNAR MANSION READING");
+    expect(prompt).toContain("LUNAR MANSION LAYER");
     expect(prompt).toContain("Bharani");
     expect(prompt).toContain("Manzil overlays");
     const result = buildLunarMansionFallback(cards,reading.intention);

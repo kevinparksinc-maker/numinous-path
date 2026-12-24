@@ -56,14 +56,14 @@ export default function PathScreen() {
 
   // Interpret a complete, already-drawn spread. Keep its actual cards and
   // positions intact if a second AI attempt is needed.
-  const completeTarotReading = async (active: ActiveReading) => {
+  const completeReading = async (active: ActiveReading, fallbackReading?: string) => {
     setIsGenerating(true);
     setAiUnavailable(false);
     setStage("reading");
     try {
       const result = await companion.mutateAsync({
         reading: active,
-        messages: [{ role: "user", content: "Give the integrated reading for this full spread. Speak as one continuous address with no headings or card-by-card labels. Ground it in the actual images of every card before revealing the one larger arc." }],
+        messages: [{ role: "user", content: "Give the full integrated reading for this spread. Speak as one continuous address with no headings or mechanical card-by-card labels. Ground the interpretation in the actual cards or symbols, their positions, and the way their meanings work together. Keep the reasoning detailed and the language simple." }],
       });
       if (!result.message?.trim()) throw new Error("AI returned an empty reading");
       const completed = { ...active, initialReading: result.message };
@@ -71,7 +71,8 @@ export default function PathScreen() {
       await setActiveReading(completed);
       haptic.success();
     } catch {
-      const completed = { ...active, initialReading: active.method === "lunar" ? buildLunarMansionFallback(active.cards, active.intention) : buildTarotFallback(active.cards, active.intention) };
+      const fallback = fallbackReading ?? (active.method === "lunar" ? buildLunarMansionFallback(active.cards, active.intention) : buildTarotFallback(active.cards, active.intention));
+      const completed = { ...active, initialReading: fallback };
       setReading(completed);
       setAiUnavailable(true);
       // Do not lose the reading or the selected cards when Groq is unavailable.
@@ -91,7 +92,7 @@ export default function PathScreen() {
       cards,
       initialReading: "",
     };
-    await completeTarotReading(active);
+    await completeReading(active);
   };
 
   const drawInApp = () => {
@@ -126,11 +127,9 @@ export default function PathScreen() {
       spreadName: "One changing address",
       intention: intention.trim(),
       cards: [{ position: "Present address", card: generated.symbol, reversed: false }],
-      initialReading: generated.reflection,
+      initialReading: "",
     };
-    await setActiveReading(active);
-    setReading(active);
-    go("reading");
+    await completeReading(active, generated.reflection);
   };
 
   const listen = async () => {
@@ -173,7 +172,7 @@ export default function PathScreen() {
   }
 
   if (stage === "reading") {
-    return <ScreenContainer className="p-5" containerClassName="bg-[#101321]"><ProgressHeader step="YOUR READING" onBack={() => void beginAgain()} /><ScrollView contentContainerStyle={styles.readingContent} showsVerticalScrollIndicator={false}>{isGenerating ? <View style={styles.loadingReading}><ActivityIndicator color="#C6A86A" size="large" /><Text style={styles.loadingTitle}>The companion is reading the whole spread.</Text><Text style={styles.loadingCopy}>It is holding each image together before speaking.</Text></View> : reading ? <><View style={styles.readingSpreadHeader}><Text style={styles.symbolMethod}>{reading.spreadName.toUpperCase()}</Text><Text style={styles.readingCount}>{reading.cards.length} {reading.cards.length === 1 ? "CARD" : "CARDS"}</Text></View><View style={styles.cardStack}>{reading.cards.map((card) => <View key={`${card.position}-${card.card}`} style={styles.readingCard}><Text style={styles.positionName}>{card.position}</Text><Text style={styles.cardName}>{card.card}{card.reversed ? " · Reversed" : ""}</Text>{reading.method === "lunar" && (() => { const m = getLunarMansionCard(card.card); return m ? <View style={{ marginTop: 8, gap: 4 }}><Text style={{ color: "#C6A86A", fontSize: 12 }}>{m.sign} · Decan {m.decan} · {m.longitudeStart}°–{m.longitudeEnd}° · {m.element}</Text><Text style={{ color: "#B4B6CA", fontSize: 12 }}>Sign ruler: {m.signRuler} · Elemental family ruler: {m.planetaryRuler} ({m.familySign})</Text><Text style={{ color: "#A3B5A8", fontSize: 12 }}>Nakshatra: {m.nakshatras.map(n => `${n.name} ${n.sharePercent}%`).join(" · ")}</Text><Text style={{ color: "#B7ADC8", fontSize: 12 }}>Manzil: {m.manazil.map(n => `${n.name} ${n.sharePercent}%`).join(" · ")}</Text></View> : null; })()}</View>)}</View><View style={styles.audioRow}><Pressable onPress={() => void listen()} style={({ pressed }) => [styles.listenButton, pressed && styles.pressed]}><MaterialIcons name={isSpeaking ? "stop" : "volume-up"} size={20} color="#101321" /><Text style={styles.listenText}>{isSpeaking ? "Stop listening" : "Listen"}</Text></Pressable><Text style={styles.audioHint}>Uses your device voice</Text></View>{aiUnavailable && (reading.method === "tarot" || reading.method === "lunar") && <View style={{ marginTop: 18, padding: 14, borderRadius: 12, backgroundColor: "#272230", borderColor: "#725B36", borderWidth: 1 }}><Text style={{ color: "#F2DDAE", fontWeight: "700", marginBottom: 7 }}>AI unavailable — showing your card-based reading</Text><Text style={{ color: "#C9C4BD", lineHeight: 20, marginBottom: 12 }}>This reading is based on the cards you drew, not a Groq response. Your spread is saved. You can retry the AI without drawing again.</Text><Pressable disabled={isGenerating} onPress={() => void completeTarotReading(reading)} style={{ paddingVertical: 10, borderRadius: 8, backgroundColor: "#C6A86A", alignItems: "center" }}><Text style={{ color: "#101321", fontWeight: "800" }}>Retry with Groq AI</Text></Pressable></View>}<Text style={styles.readingKicker}>AN ADDRESS FOR THIS MOMENT</Text><Text style={styles.reflection}>{reading.initialReading}</Text><Pressable onPress={() => router.push("/(tabs)/companion")} style={({ pressed }) => [styles.companionButton, pressed && styles.pressed]}><View style={styles.companionIcon}><MaterialIcons name="chat-bubble" size={20} color="#C6A86A" /></View><View style={styles.companionCopy}><Text style={styles.companionTitle}>Continue with the companion</Text><Text style={styles.companionSub}>Ask about a card, a position, or what the spread is asking of you.</Text></View><MaterialIcons name="chevron-right" size={22} color="#AEB3C0" /></Pressable><PrimaryButton label="Begin another reading" onPress={() => void beginAgain()} icon="refresh" muted /></> : null}</ScrollView></ScreenContainer>;
+    return <ScreenContainer className="p-5" containerClassName="bg-[#101321]"><ProgressHeader step="YOUR READING" onBack={() => void beginAgain()} /><ScrollView contentContainerStyle={styles.readingContent} showsVerticalScrollIndicator={false}>{isGenerating ? <View style={styles.loadingReading}><ActivityIndicator color="#C6A86A" size="large" /><Text style={styles.loadingTitle}>The companion is reading the whole spread.</Text><Text style={styles.loadingCopy}>It is holding each image together before speaking.</Text></View> : reading ? <><View style={styles.readingSpreadHeader}><Text style={styles.symbolMethod}>{reading.spreadName.toUpperCase()}</Text><Text style={styles.readingCount}>{reading.cards.length} {reading.cards.length === 1 ? "CARD" : "CARDS"}</Text></View><View style={styles.cardStack}>{reading.cards.map((card) => <View key={`${card.position}-${card.card}`} style={styles.readingCard}><Text style={styles.positionName}>{card.position}</Text><Text style={styles.cardName}>{card.card}{card.reversed ? " · Reversed" : ""}</Text>{reading.method === "lunar" && (() => { const m = getLunarMansionCard(card.card); return m ? <View style={{ marginTop: 8, gap: 4 }}><Text style={{ color: "#C6A86A", fontSize: 12 }}>{m.sign} · Decan {m.decan} · {m.longitudeStart}°–{m.longitudeEnd}° · {m.element}</Text><Text style={{ color: "#B4B6CA", fontSize: 12 }}>Sign ruler: {m.signRuler} · Elemental family ruler: {m.planetaryRuler} ({m.familySign})</Text><Text style={{ color: "#A3B5A8", fontSize: 12 }}>Nakshatra: {m.nakshatras.map(n => `${n.name} ${n.sharePercent}%`).join(" · ")}</Text><Text style={{ color: "#B7ADC8", fontSize: 12 }}>Manzil: {m.manazil.map(n => `${n.name} ${n.sharePercent}%`).join(" · ")}</Text></View> : null; })()}</View>)}</View><View style={styles.audioRow}><Pressable onPress={() => void listen()} style={({ pressed }) => [styles.listenButton, pressed && styles.pressed]}><MaterialIcons name={isSpeaking ? "stop" : "volume-up"} size={20} color="#101321" /><Text style={styles.listenText}>{isSpeaking ? "Stop listening" : "Listen"}</Text></Pressable><Text style={styles.audioHint}>Uses your device voice</Text></View>{aiUnavailable && (reading.method === "tarot" || reading.method === "lunar" || reading.method === "iching") && <View style={{ marginTop: 18, padding: 14, borderRadius: 12, backgroundColor: "#272230", borderColor: "#725B36", borderWidth: 1 }}><Text style={{ color: "#F2DDAE", fontWeight: "700", marginBottom: 7 }}>AI unavailable — showing your card-based reading</Text><Text style={{ color: "#C9C4BD", lineHeight: 20, marginBottom: 12 }}>This is a saved symbolic reading, not a Groq response. Your spread is saved. You can retry the AI without drawing again.</Text><Pressable disabled={isGenerating} onPress={() => void completeReading(reading, reading.initialReading)} style={{ paddingVertical: 10, borderRadius: 8, backgroundColor: "#C6A86A", alignItems: "center" }}><Text style={{ color: "#101321", fontWeight: "800" }}>Retry with Groq AI</Text></Pressable></View>}<Text style={styles.readingKicker}>AN ADDRESS FOR THIS MOMENT</Text><Text style={styles.reflection}>{reading.initialReading}</Text><Pressable onPress={() => router.push("/(tabs)/companion")} style={({ pressed }) => [styles.companionButton, pressed && styles.pressed]}><View style={styles.companionIcon}><MaterialIcons name="chat-bubble" size={20} color="#C6A86A" /></View><View style={styles.companionCopy}><Text style={styles.companionTitle}>Continue with the companion</Text><Text style={styles.companionSub}>Ask about a card, a position, or what the spread is asking of you.</Text></View><MaterialIcons name="chevron-right" size={22} color="#AEB3C0" /></Pressable><PrimaryButton label="Begin another reading" onPress={() => void beginAgain()} icon="refresh" muted /></> : null}</ScrollView></ScreenContainer>;
   }
 
   return <ScreenContainer className="p-5" containerClassName="bg-[#101321]"><ScrollView contentContainerStyle={styles.homeContent} showsVerticalScrollIndicator={false}><View style={styles.homeTopline}><Text style={styles.brand}>NUMINOUS PATH</Text><View style={styles.privatePill}><MaterialIcons name="lock-outline" size={13} color="#C6A86A" /><Text style={styles.privatePillText}>PRIVATE</Text></View></View><View style={styles.homeHero}><View style={styles.homeMark}><View style={styles.markGlow} /><MaterialIcons name="nightlight-round" size={42} color="#F5F0E6" /></View><Text style={styles.homeTitle}>Make room for what is asking to be heard.</Text><Text style={styles.homeSubtitle}>Choose a spread, draw here or enter your own cards, then keep the conversation open.</Text></View><View style={styles.homeNote}><MaterialIcons name="info-outline" size={19} color="#7D9077" /><Text style={styles.homeNoteText}>A reading offers reflection, not a verdict. Your life remains your own.</Text></View><View style={styles.homeSpacer} /><PrimaryButton label="Begin a reading" onPress={() => go("intention")} /><Text style={styles.homeFooter}>TAROT · LUNAR MANSIONS · I CHING · COMPANION</Text></ScrollView></ScreenContainer>;

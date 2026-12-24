@@ -1,0 +1,61 @@
+import type { ActiveReading } from "../shared/reading";
+
+type MinorArcanaParts = { rank: string; suit: string };
+const MINOR_ARCANA = /^(Ace|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Page|Knight|Queen|King) of (Wands|Cups|Swords|Pentacles)$/;
+
+function parseMinorArcana(card: string): MinorArcanaParts | null {
+  const match = MINOR_ARCANA.exec(card);
+  return match ? { rank: match[1], suit: match[2] } : null;
+}
+
+/** A factual evidence ledger for the model. It observes patterns but assigns no meanings. */
+export function buildSpreadSynthesisContext(reading: ActiveReading): string {
+  const cards = reading.cards;
+  const lines = [
+    "Spread evidence (computed from the cards actually drawn):",
+    "- Card count: " + cards.length,
+    "- Positions in supplied order: " + cards.map((card) => card.position).join(" → "),
+    "- Reversed cards: " + cards.filter((card) => card.reversed).length + " of " + cards.length,
+  ];
+
+  if (reading.method === "iching") {
+    lines.push("- This is an I Ching reading; do not apply Tarot suit or Major Arcana statistics.");
+    return lines.join("\n");
+  }
+
+  const parsed = cards.map((card) => ({ card, arcana: parseMinorArcana(card.card) }));
+  const suitCounts = new Map<string, number>();
+  const rankCounts = new Map<string, number>();
+  for (const entry of parsed) {
+    if (!entry.arcana) continue;
+    suitCounts.set(entry.arcana.suit, (suitCounts.get(entry.arcana.suit) ?? 0) + 1);
+    rankCounts.set(entry.arcana.rank, (rankCounts.get(entry.arcana.rank) ?? 0) + 1);
+  }
+
+  const majorCards = parsed.filter((entry) => !entry.arcana).map((entry) => entry.card.card);
+  lines.push("- Major Arcana cards: " + (majorCards.length ? majorCards.join(", ") : "none"));
+
+  const repeatedSuits = [...suitCounts.entries()]
+    .filter(([, count]) => count >= 2)
+    .sort((a, b) => b[1] - a[1]);
+  lines.push(repeatedSuits.length
+    ? "- Repeated suits: " + repeatedSuits.map(([suit, count]) => suit + " (" + count + ")").join(", ")
+    : "- No suit repeats in this spread.");
+
+  const repeatedRanks = [...rankCounts.entries()].filter(([, count]) => count >= 2);
+  if (repeatedRanks.length) {
+    lines.push("- Repeated ranks: " + repeatedRanks.map(([rank, count]) => rank + " (" + count + ")").join(", "));
+  }
+
+  const suitEntries = [...suitCounts.entries()];
+  const maxSuitCount = Math.max(0, ...suitEntries.map(([, count]) => count));
+  const leadingSuits = suitEntries.filter(([, count]) => count === maxSuitCount);
+  if (maxSuitCount >= 2 && leadingSuits.length === 1) {
+    lines.push("- Most represented suit: " + leadingSuits[0][0] + " (" + maxSuitCount + " cards)");
+  } else if (maxSuitCount >= 2 && leadingSuits.length > 1) {
+    lines.push("- Suit pattern is tied: " + leadingSuits.map(([suit]) => suit).join(" and ") + " (" + maxSuitCount + " cards each)");
+  }
+
+  lines.push("- Treat these as observations, not conclusions. Explain only patterns that genuinely help answer the user's question.");
+  return lines.join("\n");
+}
