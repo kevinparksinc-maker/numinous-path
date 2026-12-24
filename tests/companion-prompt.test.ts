@@ -20,11 +20,11 @@ describe("companion prompt", () => {
   it("preserves the divine first-person voice while requiring plain modern language", () => {
     const prompt = buildCompanionPrompt(reading);
 
-    expect(prompt).toContain("Speak in first person as a wise, loving, discerning divine presence");
-    expect(prompt).toContain("as though God is speaking personally to them");
-    expect(prompt).toContain("simple, modern, natural, and immediately understandable");
-    expect(prompt).toContain("If the user asks for simpler language, simplify the words immediately without dropping the divine voice or the underlying insight");
-    expect(prompt).toContain("Do not replace it with a neutral Tarot reader");
+    expect(prompt).toContain("Speak directly in the first person as a loving, wise, discerning divine presence");
+    expect(prompt).toContain("as though God is speaking personally to the reader");
+    expect(prompt).toContain("Use simple, modern, everyday words. Keep the meaning deep and the explanation fully developed.");
+    expect(prompt).toContain("When the reader asks for simpler wording, simplify the words immediately without dropping the divine voice, insight, or depth.");
+    expect(prompt).toContain("You are not a guide, tarot reader, narrator, preacher, or ordinary chatbot explaining what God might say.");
   });
 
   it("preserves card positions, synthesis, and high-stakes discernment", () => {
