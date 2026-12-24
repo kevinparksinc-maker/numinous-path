@@ -56,14 +56,14 @@ export default function PathScreen() {
 
   // Interpret a complete, already-drawn spread. Keep its actual cards and
   // positions intact if a second AI attempt is needed.
-  const completeTarotReading = async (active: ActiveReading) => {
+  const completeReading = async (active: ActiveReading, fallbackReading?: string) => {
     setIsGenerating(true);
     setAiUnavailable(false);
     setStage("reading");
     try {
       const result = await companion.mutateAsync({
         reading: active,
-        messages: [{ role: "user", content: "Give the integrated reading for this full spread. Speak as one continuous address with no headings or card-by-card labels. Ground it in the actual images of every card before revealing the one larger arc." }],
+        messages: [{ role: "user", content: "Give the full integrated reading for this spread. Speak as one continuous address with no headings or mechanical card-by-card labels. Ground the interpretation in the actual cards or symbols, their positions, and the way their meanings work together. Keep the reasoning detailed and the language simple." }],
       });
       if (!result.message?.trim()) throw new Error("AI returned an empty reading");
       const completed = { ...active, initialReading: result.message };
@@ -71,7 +71,8 @@ export default function PathScreen() {
       await setActiveReading(completed);
       haptic.success();
     } catch {
-      const completed = { ...active, initialReading: active.method === "lunar" ? buildLunarMansionFallback(active.cards, active.intention) : buildTarotFallback(active.cards, active.intention) };
+      const fallback = fallbackReading ?? (active.method === "lunar" ? buildLunarMansionFallback(active.cards, active.intention) : buildTarotFallback(active.cards, active.intention));
+      const completed = { ...active, initialReading: fallback };
       setReading(completed);
       setAiUnavailable(true);
       // Do not lose the reading or the selected cards when Groq is unavailable.
@@ -91,7 +92,7 @@ export default function PathScreen() {
       cards,
       initialReading: "",
     };
-    await completeTarotReading(active);
+    await completeReading(active);
   };
 
   const drawInApp = () => {
@@ -126,11 +127,9 @@ export default function PathScreen() {
       spreadName: "One changing address",
       intention: intention.trim(),
       cards: [{ position: "Present address", card: generated.symbol, reversed: false }],
-      initialReading: generated.reflection,
+      initialReading: "",
     };
-    await setActiveReading(active);
-    setReading(active);
-    go("reading");
+    await completeReading(active, generated.reflection);
   };
 
   const listen = async () => {
