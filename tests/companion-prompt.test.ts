@@ -23,7 +23,7 @@ describe("companion prompt", () => {
     expect(prompt).toContain("Speak in first person as a wise, loving, discerning divine presence");
     expect(prompt).toContain("as though God is speaking personally to them");
     expect(prompt).toContain("simple, modern, natural, and immediately understandable");
-    expect(prompt).toContain("If the user asks for simpler language, simplify immediately without dropping the divine voice");
+    expect(prompt).toContain("If the user asks for simpler language, simplify the words immediately without dropping the divine voice or the underlying insight");
     expect(prompt).toContain("Do not replace it with a neutral Tarot reader");
   });
 
@@ -56,7 +56,7 @@ describe("companion prompt", () => {
 
     expect(prompt).toContain("Method: I Ching");
     expect(prompt).toContain("Do not compress a complex reading into a short summary");
-    expect(prompt).toContain("Do not apply Tarot suit or Major Arcana statistics");
+    expect(prompt).toContain("do not apply Tarot suit or Major Arcana statistics");
   });
 
   it("passes both lunar mansion overlays to the companion", () => {
