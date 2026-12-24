@@ -73,7 +73,6 @@ export const appRouter = router({
             "AI_PROVIDER_ERROR";
           console.warn("[Companion] AI provider failure:", code);
           const userMessages: Record<string,string> = {
-            AI_NOT_CONFIGURED: "AI_NOT_CONFIGURED: Numinous Path needs GROQ_API_KEY in Render environment settings.",
             AI_AUTH_FAILED: "AI_AUTH_FAILED: The Groq API key was rejected. Check the key in Render.",
             AI_RATE_LIMITED: "AI_RATE_LIMITED: Groq's usage limit was reached. Please retry later.",
             AI_TIMEOUT: "AI_TIMEOUT: Groq took too long. Your reading remains saved.",
