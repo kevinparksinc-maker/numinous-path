@@ -24,7 +24,7 @@ describe("companion prompt", () => {
     expect(prompt).toContain("as though God is speaking personally to them");
     expect(prompt).toContain("simple, modern, natural, and immediately understandable");
     expect(prompt).toContain("If the user asks for simpler language, simplify immediately without dropping the divine voice");
-    expect(prompt).not.toContain("replace it with a neutral Tarot reader");
+    expect(prompt).toContain("Do not replace it with a neutral Tarot reader");
   });
 
   it("preserves card positions, synthesis, and high-stakes discernment", () => {
