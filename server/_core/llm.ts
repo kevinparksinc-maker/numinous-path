@@ -324,9 +324,12 @@ async function invokeGroq(params: InvokeParams): Promise<InvokeResult> {
   const payload: Record<string, unknown> = {
     model: ENV.groqModel,
     messages: params.messages.map(normalizeMessage),
-    max_tokens: Math.min(params.max_tokens ?? params.maxTokens ?? 850, 4096),
     stream: false,
   };
+  const tokenLimit = Math.min(params.max_tokens ?? params.maxTokens ?? 850, 4096);
+  // Groq gpt-oss models use max_completion_tokens; match the successful startup probe.
+  if (ENV.groqModel.toLowerCase().includes("gpt-oss")) payload.max_completion_tokens = tokenLimit;
+  else payload.max_tokens = tokenLimit;
   if (params.tools?.length) {
     payload.tools = params.tools;
     const choice = normalizeToolChoice(params.toolChoice ?? params.tool_choice, params.tools);
