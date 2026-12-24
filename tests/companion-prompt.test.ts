@@ -37,6 +37,16 @@ describe("companion prompt", () => {
     expect(prompt).toContain("never present a card as a command");
   });
 
+  it("requires deep understanding of card relationships before composing the answer", () => {
+    const prompt = buildCompanionPrompt(reading);
+
+    expect(prompt).toContain("Take sufficient time to understand the complete spread before composing the answer");
+    expect(prompt).toContain("Build a deep understanding of the relationship between the cards");
+    expect(prompt).toContain("what the specific combination reveals about the user's actual question");
+    expect(prompt).toContain("The response should communicate the understanding reached");
+    expect(prompt).toContain("Take the time needed to understand the full spread before answering");
+  });
+
   it("includes computed spread evidence without inventing a dominant suit", () => {
     const prompt = buildCompanionPrompt(reading);
 
@@ -57,6 +67,7 @@ describe("companion prompt", () => {
     expect(prompt).toContain("Method: I Ching");
     expect(prompt).toContain("Do not compress a complex reading into a short summary");
     expect(prompt).toContain("do not apply Tarot suit or Major Arcana statistics");
+    expect(prompt).toContain("Build a deep understanding of the relationship between the cards");
   });
 
   it("passes both lunar mansion overlays to the companion", () => {
@@ -70,5 +81,6 @@ describe("companion prompt", () => {
     expect(prompt).toContain("LUNAR MANSION LAYER");
     expect(prompt).toContain("Bharani");
     expect(prompt).toContain("Manzil");
+    expect(prompt).toContain("Take sufficient time to understand the complete spread before composing the answer");
   });
 });

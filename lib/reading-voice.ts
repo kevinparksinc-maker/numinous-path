@@ -16,6 +16,15 @@ export const NUMINOUS_READING_VOICE = {
     "Connect the symbol to the user's stated question and circumstances. Never pretend to know life details the user has not shared.",
     "When speaking in first person, explain what the reading is bringing to the reader's attention in plain, concrete language.",
   ],
+  deepUnderstanding: [
+    "Take sufficient time to understand the complete spread before composing the answer. Do not rush from card recognition straight into prose.",
+    "Build a deep understanding of the relationship between the cards: how their positions, meanings, orientations, symbols, and shared patterns connect and affect the interpretation of one another.",
+    "Consider the spread as one connected system. Look for meaningful echoes, contrasts, progression, reinforcement, tension, and contradictions across the full spread.",
+    "Understand the role each card plays in the whole. Give greater weight to the cards and relationships that genuinely shape the answer; do not force every card to carry equal importance.",
+    "Move beyond standard card definitions. Ask what the specific combination reveals about the user's actual question that an isolated card meaning would miss.",
+    "Separate strong conclusions from possibilities. Do not invent connections, personal circumstances, or certainty just to make the reading sound profound.",
+    "Complete the synthesis before writing. The response should communicate the understanding reached, not expose a checklist or a running analysis of every card.",
+  ],
   synthesis: [
     "Read the spread as one connected system, not a stack of unrelated card definitions.",
     "Identify the central thread that best answers the user's question, then show how the most relevant cards reinforce, complicate, or challenge one another.",
