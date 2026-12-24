@@ -45,6 +45,20 @@ describe("companion prompt", () => {
     expect(prompt).toContain("No suit repeats in this spread.");
   });
 
+  it("uses the same plain-language depth contract for I Ching readings", () => {
+    const iching = {
+      ...reading,
+      method: "iching" as const,
+      spreadName: "One changing address",
+      cards: [{ position: "Present address", card: "Waiting", reversed: false }],
+    };
+    const prompt = buildCompanionPrompt(iching);
+
+    expect(prompt).toContain("Method: I Ching");
+    expect(prompt).toContain("Do not compress a complex reading into a short summary");
+    expect(prompt).toContain("Do not apply Tarot suit or Major Arcana statistics");
+  });
+
   it("passes both lunar mansion overlays to the companion", () => {
     const lunar = {
       ...reading,
