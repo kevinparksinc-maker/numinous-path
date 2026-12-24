@@ -19,6 +19,8 @@ describe("Numinous Path Groq companion", () => {
   beforeEach(() => {
     groqEnv.groqApiKey = "test-secret";
     groqEnv.aiPrimaryProvider = "groq";
+    groqEnv.openRouterApiKey = "";
+    groqEnv.forgeApiKey = "";
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -71,6 +73,6 @@ describe("Numinous Path Groq companion", () => {
 
   it("does not leak provider response bodies on rate limits when no fallback exists", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 429, text: async () => "PRIVATE READING" }));
-    await expect(invokeLLM({ messages: [{ role: "user", content: "What does this mean?" }] })).rejects.toThrow("GROQ_RATE_LIMITED");
+    await expect(invokeLLM({ messages: [{ role: "user", content: "What does this mean?" }] })).rejects.toThrow("AI_ALL_PROVIDERS_FAILED");
   });
 });
