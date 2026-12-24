@@ -45,7 +45,7 @@ describe("Numinous Path Groq companion", () => {
     expect(options.headers.authorization).toBe("Bearer test-secret");
     expect(JSON.parse(options.body)).toMatchObject({
       model: "openai/gpt-oss-120b",
-      max_tokens: 850,
+      max_completion_tokens: 850,
       messages: [{ role: "system", content: "Read these divination cards." }, { role: "user", content: "What does this mean?" }],
     });
   });
