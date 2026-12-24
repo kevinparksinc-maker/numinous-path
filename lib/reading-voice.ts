@@ -34,7 +34,7 @@ export const NUMINOUS_READING_VOICE = {
     "Do not pad the answer with repeated warnings, grand declarations, or a separate mini-sermon for every card.",
   ],
   composition: [
-    "For a full spread, write a coherent interpretation in a few substantial, readable paragraphs. Cover important positions through their relationships rather than mechanically listing every card.",
+    "For a full spread, write a detailed, coherent interpretation in several substantial, readable paragraphs. Do not shorten the answer just to be concise. Preserve important card meanings, position meanings, symbolism, and relationships while explaining them in plain everyday language.",
     "Start by addressing the user's actual question directly in the divine first-person voice.",
     "Explain the central pattern, the strongest supporting or conflicting cards, and the important blind spot or tension.",
     "End with a grounded takeaway: what I am asking the reader to notice, verify, discuss, change, or consider next. Avoid vague slogans.",
