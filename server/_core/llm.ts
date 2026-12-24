@@ -368,66 +368,66 @@ async function invokeGroq(params: InvokeParams): Promise<InvokeResult> {
   return result;
 }
 
-export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
-  if (ENV.aiPrimaryProvider === "groq" || ENV.groqApiKey) return invokeGroq(params);
-  assertApiKey();
-
-  const {
-    messages,
-    tools,
-    toolChoice,
-    tool_choice,
-    outputSchema,
-    output_schema,
-    responseFormat,
-    response_format,
-    model,
-    thinking,
-    reasoning,
-    maxTokens,
-    max_tokens,
-  } = params;
-
+async function invokeOpenRouter(params: InvokeParams): Promise<InvokeResult> {
+  if (!ENV.openRouterApiKey) throw new Error("OPENROUTER_NOT_CONFIGURED");
   const payload: Record<string, unknown> = {
-    messages: messages.map(normalizeMessage),
+    model: ENV.openRouterModel,
+    messages: params.messages.map(normalizeMessage),
+    max_tokens: Math.min(params.max_tokens ?? params.maxTokens ?? 850, 4096),
+    stream: false,
   };
-
-  if (model) {
-    payload.model = model;
+  if (params.tools?.length) {
+    payload.tools = params.tools;
+    const choice = normalizeToolChoice(params.toolChoice ?? params.tool_choice, params.tools);
+    if (choice) payload.tool_choice = choice;
   }
-
-  if (tools && tools.length > 0) {
-    payload.tools = tools;
+  const format = normalizeResponseFormat(params);
+  if (format) payload.response_format = format;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 60_000);
+  let response: Response;
+  try {
+    response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${ENV.openRouterApiKey}`,
+        "HTTP-Referer": "https://numinous-path.onrender.com",
+        "X-Title": "Numinous Path",
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+  } catch {
+    if (controller.signal.aborted) throw new Error("OPENROUTER_TIMEOUT");
+    throw new Error("OPENROUTER_NETWORK_ERROR");
+  } finally {
+    clearTimeout(timer);
   }
-
-  const normalizedToolChoice = normalizeToolChoice(toolChoice || tool_choice, tools);
-  if (normalizedToolChoice) {
-    payload.tool_choice = normalizedToolChoice;
+  if (!response.ok) {
+    if (response.status === 429) throw new Error("OPENROUTER_RATE_LIMITED");
+    if (response.status === 401 || response.status === 403) throw new Error("OPENROUTER_AUTH_FAILED");
+    throw new Error(`OPENROUTER_HTTP_${response.status}`);
   }
+  const result = await response.json() as InvokeResult;
+  const answer = result.choices?.[0]?.message?.content;
+  if (typeof answer !== "string" || !answer.trim()) throw new Error("OPENROUTER_EMPTY_RESPONSE");
+  return result;
+}
 
-  const resolvedMaxTokens = max_tokens ?? maxTokens;
-  if (typeof resolvedMaxTokens === "number") {
-    payload.max_tokens = resolvedMaxTokens;
-  }
-
-  if (thinking) {
-    payload.thinking = thinking;
-  }
-  if (reasoning) {
-    payload.reasoning = reasoning;
-  }
-
-  const normalizedResponseFormat = normalizeResponseFormat({
-    responseFormat,
-    response_format,
-    outputSchema,
-    output_schema,
-  });
-
-  if (normalizedResponseFormat) {
-    payload.response_format = normalizedResponseFormat;
-  }
-
+async function invokeForge(params: InvokeParams): Promise<InvokeResult> {
+  if (!ENV.forgeApiKey) throw new Error("FORGE_NOT_CONFIGURED");
+  const payload: Record<string, unknown> = {
+    messages: params.messages.map(normalizeMessage),
+    model: ENV.forgeModel || params.model || "claude-sonnet-4-6",
+  };
+  if (params.tools?.length) payload.tools = params.tools;
+  const choice = normalizeToolChoice(params.toolChoice ?? params.tool_choice, params.tools);
+  if (choice) payload.tool_choice = choice;
+  const maxTokens = params.max_tokens ?? params.maxTokens;
+  if (typeof maxTokens === "number") payload.max_tokens = maxTokens;
+  const format = normalizeResponseFormat(params);
+  if (format) payload.response_format = format;
   const response = await fetchWithBackoff(resolveApiUrl(), {
     method: "POST",
     headers: {
@@ -436,13 +436,52 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     },
     body: JSON.stringify(payload),
   });
-
   if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`LLM invoke failed: ${response.status} ${response.statusText} – ${errorText}`);
+    if (response.status === 429) throw new Error("FORGE_RATE_LIMITED");
+    if (response.status === 401 || response.status === 403) throw new Error("FORGE_AUTH_FAILED");
+    throw new Error(`FORGE_HTTP_${response.status}`);
+  }
+  const result = await response.json() as InvokeResult;
+  const answer = result.choices?.[0]?.message?.content;
+  if (typeof answer !== "string" || !answer.trim()) throw new Error("FORGE_EMPTY_RESPONSE");
+  return result;
+}
+
+/**
+ * Provider failover is server-side only. The configured primary is attempted first,
+ * then every other configured provider. Credentials and upstream response bodies
+ * are never included in logs or errors returned to the client.
+ */
+export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
+  const available = {
+    groq: Boolean(ENV.groqApiKey),
+    openrouter: Boolean(ENV.openRouterApiKey),
+    forge: Boolean(ENV.forgeApiKey),
+  };
+  const preferred = ENV.aiPrimaryProvider;
+  const order = [preferred, "groq", "openrouter", "forge"]
+    .filter((name, index, all): name is "groq" | "openrouter" | "forge" =>
+      (name === "groq" || name === "openrouter" || name === "forge") &&
+      all.indexOf(name) === index && available[name as keyof typeof available],
+    );
+  if (order.length === 0) {
+    throw new Error("AI_NOT_CONFIGURED: Add GROQ_API_KEY, OPENROUTER_API_KEY, or BUILT_IN_FORGE_API_KEY.");
   }
 
-  return (await response.json()) as InvokeResult;
+  const failures: string[] = [];
+  for (const provider of order) {
+    try {
+      if (provider === "groq") return await invokeGroq(params);
+      if (provider === "openrouter") return await invokeOpenRouter(params);
+      return await invokeForge(params);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : "UNKNOWN_ERROR";
+      const safeCode = detail.split(":")[0].replace(/[^A-Z0-9_]/gi, "").slice(0, 64) || "UNKNOWN_ERROR";
+      failures.push(`${provider}=${safeCode}`);
+      console.warn(`[LLM] ${provider} failed (${safeCode}); trying next configured provider.`);
+    }
+  }
+  throw new Error(`AI_ALL_PROVIDERS_FAILED: ${failures.join("; ")}`);
 }
 
 export type ModelInfo = {
