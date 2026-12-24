@@ -17,15 +17,24 @@ describe("companion prompt", () => {
     initialReading: "A test reading.",
   };
 
-  it("preserves card positions, natural language, and high-stakes discernment", () => {
+  it("preserves the divine first-person voice while requiring plain modern language", () => {
+    const prompt = buildCompanionPrompt(reading);
+
+    expect(prompt).toContain("Speak in first person as a wise, loving, discerning divine presence");
+    expect(prompt).toContain("as though God is speaking personally to them");
+    expect(prompt).toContain("simple, modern, natural, and immediately understandable");
+    expect(prompt).toContain("If the user asks for simpler language, simplify immediately without dropping the divine voice");
+    expect(prompt).not.toContain("replace it with a neutral Tarot reader");
+  });
+
+  it("preserves card positions, synthesis, and high-stakes discernment", () => {
     const prompt = buildCompanionPrompt(reading);
 
     expect(prompt).toContain("Two of Wands");
     expect(prompt).toContain("Present: The Sun");
-    expect(prompt).toContain("thoughtful conversation");
+    expect(prompt).toContain("Read the spread as one connected system");
     expect(prompt).toContain("real-world evidence");
-    expect(prompt).toContain("never present a card as permission");
-    expect(prompt).not.toContain("Speak in first person as the God of the Bible");
+    expect(prompt).toContain("never present a card as a command");
   });
 
   it("includes computed spread evidence without inventing a dominant suit", () => {
