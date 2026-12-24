@@ -68,7 +68,8 @@ export const appRouter = router({
             detail.includes("GROQ_AUTH_FAILED") ? "AI_AUTH_FAILED" :
             detail.includes("GROQ_RATE_LIMITED") ? "AI_RATE_LIMITED" :
             detail.includes("GROQ_TIMEOUT") ? "AI_TIMEOUT" :
-            detail.includes("GROQ_EMPTY_RESPONSE") ? "AI_EMPTY_RESPONSE" :
+            detail.includes("GROQ_EMPTY_RESPONSE") || detail.includes("OPENROUTER_EMPTY_RESPONSE") || detail.includes("FORGE_EMPTY_RESPONSE") ? "AI_EMPTY_RESPONSE" :
+            detail.includes("AI_NOT_CONFIGURED") ? "AI_NOT_CONFIGURED" :
             "AI_PROVIDER_ERROR";
           console.warn("[Companion] AI provider failure:", code);
           const userMessages: Record<string,string> = {
@@ -76,8 +77,9 @@ export const appRouter = router({
             AI_AUTH_FAILED: "AI_AUTH_FAILED: The Groq API key was rejected. Check the key in Render.",
             AI_RATE_LIMITED: "AI_RATE_LIMITED: Groq's usage limit was reached. Please retry later.",
             AI_TIMEOUT: "AI_TIMEOUT: Groq took too long. Your reading remains saved.",
-            AI_EMPTY_RESPONSE: "AI_EMPTY_RESPONSE: Groq returned no reading text. Please retry.",
-            AI_PROVIDER_ERROR: "AI_PROVIDER_ERROR: The AI service could not complete this request. Check the Render logs.",
+            AI_EMPTY_RESPONSE: "AI_EMPTY_RESPONSE: The AI provider returned no reading text. Please retry.",
+            AI_NOT_CONFIGURED: "AI_NOT_CONFIGURED: Add at least one AI provider key in Render environment settings.",
+            AI_PROVIDER_ERROR: "AI_PROVIDER_ERROR: All configured AI providers failed. Your message is preserved; please retry shortly.",
           };
           throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: userMessages[code] });
         }
