@@ -7,6 +7,9 @@ const { groqEnv } = vi.hoisted(() => ({
     aiPrimaryProvider: "groq",
     forgeApiKey: "",
     forgeApiUrl: "",
+    forgeModel: "claude-sonnet-4-6",
+    openRouterApiKey: "",
+    openRouterModel: "openai/gpt-oss-120b",
   },
 }));
 vi.mock("../server/_core/env", () => ({ ENV: groqEnv }));
@@ -16,6 +19,8 @@ describe("Numinous Path Groq companion", () => {
   beforeEach(() => {
     groqEnv.groqApiKey = "test-secret";
     groqEnv.aiPrimaryProvider = "groq";
+    groqEnv.openRouterApiKey = "";
+    groqEnv.forgeApiKey = "";
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -40,18 +45,34 @@ describe("Numinous Path Groq companion", () => {
     expect(options.headers.authorization).toBe("Bearer test-secret");
     expect(JSON.parse(options.body)).toMatchObject({
       model: "openai/gpt-oss-120b",
-      max_tokens: 850,
+      max_completion_tokens: 850,
       messages: [{ role: "system", content: "Read these divination cards." }, { role: "user", content: "What does this mean?" }],
     });
   });
 
-  it("fails clearly without a Groq API key rather than silently choosing another provider", async () => {
+  it("reports missing AI configuration when no provider key is available", async () => {
     groqEnv.groqApiKey = "";
-    await expect(invokeLLM({ messages: [{ role: "user", content: "Hello" }] })).rejects.toThrow("GROQ_NOT_CONFIGURED");
+    await expect(invokeLLM({ messages: [{ role: "user", content: "Hello" }] })).rejects.toThrow("AI_NOT_CONFIGURED");
   });
 
-  it("does not leak provider response bodies on rate limits", async () => {
+  it("fails over to OpenRouter when Groq is rate limited without leaking provider bodies", async () => {
+    groqEnv.openRouterApiKey = "openrouter-test-secret";
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: false, status: 429, text: async () => "PRIVATE READING" })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({
+        id: "chat-fallback", created: 0, model: "openai/gpt-oss-120b",
+        choices: [{ index: 0, message: { role: "assistant", content: "I am still here." }, finish_reason: "stop" }],
+      }) });
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await invokeLLM({ messages: [{ role: "user", content: "Hello" }] });
+    expect(result.choices[0].message.content).toBe("I am still here.");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1][0]).toBe("https://openrouter.ai/api/v1/chat/completions");
+    expect(fetchMock.mock.calls[1][1].headers.authorization).toBe("Bearer openrouter-test-secret");
+  });
+
+  it("does not leak provider response bodies on rate limits when no fallback exists", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 429, text: async () => "PRIVATE READING" }));
-    await expect(invokeLLM({ messages: [{ role: "user", content: "What does this mean?" }] })).rejects.toThrow("GROQ_RATE_LIMITED");
+    await expect(invokeLLM({ messages: [{ role: "user", content: "What does this mean?" }] })).rejects.toThrow("AI_ALL_PROVIDERS_FAILED");
   });
 });
