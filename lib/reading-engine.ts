@@ -59,7 +59,7 @@ function composeTarot(card: TarotSymbol, intention: string, reversed: boolean, d
 
 function composeIChingReading(reading: ReturnType<typeof castIChingReading>, intention: string, discernment: boolean) {
   const lines = reading.lines.map((line) =>
-    `Line ${line.position}: ${line.value === 6 ? "Old yin (broken, changing to yang)" : line.value === 9 ? "Old yang (solid, changing to yin)" : line.value === 7 ? "Young yang (solid, stable)" : "Young yin (broken, stable)"}${line.changing ? " · CHANGING" : " · stable"}`
+    `Line ${line.position}: ${line.yang ? "⚊" : "⚋"} ${line.value === 6 ? "Old yin (changing to yang)" : line.value === 9 ? "Old yang (changing to yin)" : line.value === 7 ? "Young yang (stable)" : "Young yin (stable)"}${line.changing ? " · CHANGING" : " · stable"}`
   ).join("\n");
   const moving = reading.changingPositions.length ? reading.changingPositions.join(", ") : "none";
   return [
