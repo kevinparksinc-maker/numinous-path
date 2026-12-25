@@ -44,16 +44,15 @@ describe("I Ching changing-line casting", () => {
     expect(reading.outcome.number).toBe(38);
   });
 
-  it("includes the primary figure, each line, changing positions, and outcome in the I Ching reading", () => {
+  it("keeps the cast details internal and delivers a unified I Ching address", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     const reading = createReading("iching", "What is changing?");
 
     expect(reading.symbol).toContain("Hexagram 2");
     expect(reading.symbol).toContain("Changing lines: 1, 2, 3, 4, 5, 6");
     expect(reading.symbol).toContain("Outcome: 1");
-    expect(reading.reflection).toContain("Primary Hexagram: 2");
-    expect(reading.reflection).toContain("Line 1: ⚋ Old yin");
-    expect(reading.reflection).toContain("Changing lines: 1, 2, 3, 4, 5, 6");
-    expect(reading.reflection).toContain("Outcome Hexagram: 1");
+    expect(reading.reflection).toContain("The central condition is");
+    expect(reading.reflection).toContain("moving toward a different condition");
+    expect(reading.reflection).not.toMatch(/Primary Hexagram|Outcome Hexagram|Line [1-6]:|Old yin|Old yang|Young yin|Young yang|Changing lines:/);
   });
 });
