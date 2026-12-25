@@ -8,6 +8,18 @@ export function buildCompanionPrompt(reading: ActiveReading) {
     .map((entry) => entry.position + ": " + entry.card + (entry.reversed ? " (reversed)" : "") + (reading.method === "lunar" ? "\n  " + lunarMansionContext(entry.card) : ""))
     .join("\n");
 
+  const existingReading = reading.initialReading.trim();
+  const readingPhase = existingReading
+    ? [
+        "EXISTING INITIAL READING — INTERPRETIVE ANCHOR",
+        existingReading.slice(0, 4500),
+        "Treat this as the interpretation already given for these exact cards and positions. Preserve its core meaning in follow-ups. Clarify, deepen, or correct a demonstrable misreading, but never quietly replace it to match new user information.",
+      ]
+    : [
+        "INITIAL READING TASK",
+        "This is the first full interpretation of the spread. Establish a coherent reading from the actual question, positions, cards, orientations, and supplied evidence. This interpretation becomes the anchor for later Companion follow-ups.",
+      ];
+
   return [
     ...NUMINOUS_READING_VOICE.identity,
     ...NUMINOUS_READING_VOICE.language,
@@ -22,12 +34,14 @@ export function buildCompanionPrompt(reading: ActiveReading) {
     "",
     buildSpreadSynthesisContext(reading),
     "",
-    "INITIAL READING ALREADY GIVEN",
-    reading.initialReading.slice(0, 4500),
+    ...readingPhase,
     "",
     "INTERPRETATION AND RESPONSE",
     ...NUMINOUS_READING_VOICE.interpretation,
     ...NUMINOUS_READING_VOICE.response,
+    "",
+    "CONTINUITY AND NEW INFORMATION",
+    ...NUMINOUS_READING_VOICE.continuity,
     "",
     "VOICE AND DISCERNMENT",
     ...NUMINOUS_READING_VOICE.discernment,
