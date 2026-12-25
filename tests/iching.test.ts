@@ -17,6 +17,16 @@ describe("I Ching changing-line casting", () => {
     expect(reading.changingPositions).toEqual([1, 2, 3, 4, 5, 6]);
   });
 
+  it("keeps the primary figure when all six lines are stable", () => {
+    const random = vi.spyOn(Math, "random");
+    for (let i = 0; i < 18; i += 1) random.mockReturnValueOnce(i % 3 === 2 ? 0.1 : 0.9);
+    const reading = castIChingReading();
+    expect(reading.lines.every((line) => line.value === 8 && !line.changing)).toBe(true);
+    expect(reading.changingPositions).toEqual([]);
+    expect(reading.primary.number).toBe(2);
+    expect(reading.outcome.number).toBe(2);
+  });
+
   it("derives Hexagram 38 from Hexagram 12 when lines 1, 2, and 5 change", () => {
     const outcome = deriveOutcomePattern("000111", [1, 2, 5]);
     expect(outcome).toBe("110101");
