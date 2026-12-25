@@ -27,9 +27,21 @@ describe("I Ching changing-line casting", () => {
     expect(reading.outcome.number).toBe(2);
   });
 
-  it("derives Hexagram 38 from Hexagram 12 when lines 1, 2, and 5 change", () => {
-    const outcome = deriveOutcomePattern("000111", [1, 2, 5]);
-    expect(outcome).toBe("110101");
+  it("casts Hexagram 12 into Hexagram 38 when lines 1, 2, and 5 change", () => {
+    const random = vi.spyOn(Math, "random");
+    const tosses = [
+      0.1,0.1,0.1, 0.1,0.1,0.1, // line 1: 6, changing yin
+      0.1,0.1,0.1, // line 2: 6, changing yin
+      0.9,0.9,0.1, // line 3: 8, stable yin
+      0.9,0.1,0.1, // line 4: 7, stable yang
+      0.9,0.9,0.9, // line 5: 9, changing yang
+      0.9,0.1,0.1, // line 6: 7, stable yang
+    ];
+    tosses.forEach((value) => random.mockReturnValueOnce(value));
+    const reading = castIChingReading();
+    expect(reading.primary.number).toBe(12);
+    expect(reading.changingPositions).toEqual([1, 2, 5]);
+    expect(reading.outcome.number).toBe(38);
   });
 
   it("includes the primary figure, each line, changing positions, and outcome in the I Ching reading", () => {
