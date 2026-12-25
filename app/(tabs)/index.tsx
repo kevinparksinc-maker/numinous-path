@@ -63,7 +63,7 @@ export default function PathScreen() {
     try {
       const result = await companion.mutateAsync({
         reading: active,
-        messages: [{ role: "user", content: "Give the full integrated reading for this spread. Speak as one continuous address with no headings or mechanical card-by-card labels. Ground the interpretation in the actual cards or symbols, their positions, and the way their meanings work together. Keep the reasoning detailed and the language simple." }],
+        messages: [{ role: "user", content: "Give the complete, deeply developed interpretation as one continuous divine first-person address. Use all cards, positions, reversals, and correspondences as internal evidence, but do not describe artwork, name or define individual cards, list astrological ingredients, or explain the calculation process. Do not write a separate paragraph for each card. Deliver the finished synthesis: the central truth, what it means in the reader's situation, the deeper tension, the full outcome and its implications, and meaningful direction. Use several substantial connected paragraphs. Simple language must not mean shallow content." }],
       });
       if (!result.message?.trim()) throw new Error("AI returned an empty reading");
       const completed = { ...active, initialReading: result.message };
