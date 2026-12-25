@@ -1,0 +1,35 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { castIChingReading, deriveOutcomePattern } from "../lib/iching";
+import { createReading } from "../lib/reading-engine";
+
+afterEach(() => vi.restoreAllMocks());
+
+describe("I Ching changing-line casting", () => {
+  it("casts six lines from the bottom upward and flips every changing line", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const reading = castIChingReading();
+
+    expect(reading.lines).toHaveLength(6);
+    expect(reading.lines.map((line) => line.position)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(reading.lines.every((line) => line.value === 6 && line.changing)).toBe(true);
+    expect(reading.primary.number).toBe(2);
+    expect(reading.outcome.number).toBe(1);
+    expect(reading.changingPositions).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it("derives Hexagram 38 from Hexagram 12 when lines 1, 2, and 5 change", () => {
+    const outcome = deriveOutcomePattern("000111", [1, 2, 5]);
+    expect(outcome).toBe("110101");
+  });
+
+  it("includes the primary figure, each line, changing positions, and outcome in the I Ching reading", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const reading = createReading("iching", "What is changing?");
+
+    expect(reading.symbol).toContain("Hexagram 2");
+    expect(reading.reflection).toContain("Primary Hexagram: 2");
+    expect(reading.reflection).toContain("Line 1: Old yin");
+    expect(reading.reflection).toContain("Changing lines: 1, 2, 3, 4, 5, 6");
+    expect(reading.reflection).toContain("Outcome Hexagram: 1");
+  });
+});
