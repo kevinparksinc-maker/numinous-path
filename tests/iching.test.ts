@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { castIChingReading, deriveOutcomePattern } from "../lib/iching";
+import { castIChingReading } from "../lib/iching";
 import { createReading } from "../lib/reading-engine";
 
 afterEach(() => vi.restoreAllMocks());
@@ -50,7 +50,7 @@ describe("I Ching changing-line casting", () => {
 
     expect(reading.symbol).toContain("Hexagram 2");
     expect(reading.reflection).toContain("Primary Hexagram: 2");
-    expect(reading.reflection).toContain("Line 1: Old yin");
+    expect(reading.reflection).toContain("Line 1: ⚋ Old yin");
     expect(reading.reflection).toContain("Changing lines: 1, 2, 3, 4, 5, 6");
     expect(reading.reflection).toContain("Outcome Hexagram: 1");
   });
