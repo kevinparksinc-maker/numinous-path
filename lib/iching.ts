@@ -1,7 +1,7 @@
 /** I Ching three-coin casting and King Wen hexagram lookup. Patterns run bottom line first. */
 export type Hexagram = { number: number; name: string; title: string; pattern: string };
 export type CastLine = { position: number; value: 6 | 7 | 8 | 9; changing: boolean; yang: boolean };
-const HEXAGRAMS: Hexagram[] = [
+const HEXAGRAMS: Hexagram[] = ([
 [1,"Qian","The Creative","111111"],[2,"Kun","The Receptive","000000"],[3,"Zhun","Difficulty at the Beginning","100010"],[4,"Meng","Youthful Folly","010001"],[5,"Xu","Waiting","111010"],[6,"Song","Conflict","010111"],[7,"Shi","The Army","010000"],[8,"Bi","Holding Together","000010"],
 [9,"Xiao Chu","The Taming Power of the Small","111011"],[10,"Lu","Treading","110111"],[11,"Tai","Peace","111000"],[12,"Pi","Standstill","000111"],[13,"Tong Ren","Fellowship","101111"],[14,"Da You","Possession in Great Measure","111101"],[15,"Qian","Modesty","001000"],[16,"Yu","Enthusiasm","000100"],
 [17,"Sui","Following","100110"],[18,"Gu","Work on What Has Been Spoiled","011001"],[19,"Lin","Approach","110000"],[20,"Guan","Contemplation","000011"],[21,"Shi He","Biting Through","100101"],[22,"Bi","Grace","101001"],[23,"Bo","Splitting Apart","000001"],[24,"Fu","Return","100000"],
@@ -10,7 +10,7 @@ const HEXAGRAMS: Hexagram[] = [
 [41,"Sun","Decrease","110001"],[42,"Yi","Increase","100011"],[43,"Guai","Breakthrough","111110"],[44,"Gou","Coming to Meet","011111"],[45,"Cui","Gathering Together","000110"],[46,"Sheng","Pushing Upward","011000"],[47,"Kun","Oppression","010110"],[48,"Jing","The Well","011010"],
 [49,"Ge","Revolution","101110"],[50,"Ding","The Cauldron","011101"],[51,"Zhen","The Arousing","100100"],[52,"Gen","Keeping Still","001001"],[53,"Jian","Development","001011"],[54,"Gui Mei","The Marrying Maiden","110100"],[55,"Feng","Abundance","101100"],[56,"Lu","The Wanderer","001101"],
 [57,"Xun","The Gentle","011011"],[58,"Dui","The Joyous","110110"],[59,"Huan","Dispersion","010011"],[60,"Jie","Limitation","110010"],[61,"Zhong Fu","Inner Truth","110011"],[62,"Xiao Guo","Preponderance of the Small","001100"],[63,"Ji Ji","After Completion","101010"],[64,"Wei Ji","Before Completion","010101"],
-].map(([number,name,title,pattern]) => ({number,name,title,pattern}) as Hexagram);
+] as [number, string, string, string][]).map(([number,name,title,pattern]) => ({number,name,title,pattern}));
 const BY_PATTERN = new Map(HEXAGRAMS.map((hexagram) => [hexagram.pattern, hexagram]));
 function coin(): 0 | 1 { return Math.random() < 0.5 ? 0 : 1; }
 function castLine(position: number): CastLine {
