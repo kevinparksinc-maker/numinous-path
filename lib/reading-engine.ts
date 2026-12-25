@@ -130,21 +130,12 @@ function composeTarot(card: TarotSymbol, intention: string, reversed: boolean, d
 }
 
 function composeIChingReading(reading: ReturnType<typeof castIChingReading>, intention: string, discernment: boolean) {
-  const lines = reading.lines.map((line) =>
-    `Line ${line.position}: ${line.yang ? "⚊" : "⚋"} ${line.value === 6 ? "Old yin (changing to yang)" : line.value === 9 ? "Old yang (changing to yin)" : line.value === 7 ? "Young yang (stable)" : "Young yin (stable)"}${line.changing ? " · CHANGING" : " · stable"}`
-  ).join("\n");
-  const moving = reading.changingPositions.length ? reading.changingPositions.join(", ") : "none";
-  return [
-    `Primary Hexagram: ${reading.primary.number} · ${reading.primary.name} — ${reading.primary.title}`,
-    `Six lines, counted from the bottom upward:\n${lines}`,
-    `Changing lines: ${moving}.`,
-    reading.changingPositions.length
-      ? `Outcome Hexagram: ${reading.outcome.number} · ${reading.outcome.name} — ${reading.outcome.title}. The changing lines transform the primary figure into this relating figure. Interpret the original condition, each moving line, and the direction shown by the outcome as one connected reading.`
-      : `Outcome Hexagram: unchanged. With no moving lines, the relating figure is the same as the primary Hexagram ${reading.primary.number}.`,
-    reading.lineGuidance,
-    questionWitness(intention),
-    discernment ? discernmentLine : "",
-  ].filter(Boolean).join("\n\n");
+  const condition = reading.primary.title.toLowerCase();
+  const direction = reading.changingPositions.length
+    ? `The situation is moving toward a different condition: ${reading.outcome.title.toLowerCase()}. That direction is not a promise about the future; it shows what the present pattern may become if the current pressures continue.`
+    : "The present condition is not changing through this cast. Do not force a new storyline onto it; the work is to understand what is already established and respond to it wisely.";
+  const discernmentGuidance = discernment ? ` ${discernmentLine}` : "";
+  return `${questionWitness(intention)} The central condition is ${condition}. The important question is what this situation is asking of you now: where patience is needed, where a direct response is overdue, and what facts must be faced before you act. ${direction} Do not treat uncertainty as proof that nothing is happening, but do not turn a symbolic direction into certainty either. Look at the real people, choices, and consequences involved, and choose the next step you can stand behind.${discernmentGuidance}`.replace(/\\s+/g, " ").trim();
 }
 export function createReading(method: ReadingMethod, intention: string): Reading {
   const discernment = highStakesPattern.test(intention);
