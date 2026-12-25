@@ -49,6 +49,8 @@ describe("I Ching changing-line casting", () => {
     const reading = createReading("iching", "What is changing?");
 
     expect(reading.symbol).toContain("Hexagram 2");
+    expect(reading.symbol).toContain("Changing lines: 1, 2, 3, 4, 5, 6");
+    expect(reading.symbol).toContain("Outcome: 1");
     expect(reading.reflection).toContain("Primary Hexagram: 2");
     expect(reading.reflection).toContain("Line 1: ⚋ Old yin");
     expect(reading.reflection).toContain("Changing lines: 1, 2, 3, 4, 5, 6");
