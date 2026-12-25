@@ -33,6 +33,10 @@ describe("companion prompt", () => {
     expect(prompt).toContain("Two of Wands");
     expect(prompt).toContain("Present: The Sun");
     expect(prompt).toContain("Read the spread as one connected system");
+    expect(prompt).toContain("NEVER describe card artwork or visual details");
+    expect(prompt).toContain("Treat card identities, positions, reversals, astrology, decans, Nakshatras, Manzils, rulers, and all other correspondences as internal evidence");
+    expect(prompt).toContain("Deliver the finished interpretation, not the construction process");
+    expect(prompt).not.toContain("Mention a visual detail only when it makes the interpretation more precise");
     expect(prompt).toContain("real-world evidence");
     expect(prompt).toContain("never present a card as a command");
   });
@@ -68,6 +72,8 @@ describe("companion prompt", () => {
     const prompt = buildCompanionPrompt(lunar);
 
     expect(prompt).toContain("LUNAR MANSION LAYER");
+    expect(prompt).toContain("as internal evidence only");
+    expect(prompt).toContain("do not speak the names of the signs, decans, rulers, Nakshatras, or Manzils");
     expect(prompt).toContain("Bharani");
     expect(prompt).toContain("Manzil");
   });
