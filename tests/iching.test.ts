@@ -30,7 +30,7 @@ describe("I Ching changing-line casting", () => {
   it("casts Hexagram 12 into Hexagram 38 when lines 1, 2, and 5 change", () => {
     const random = vi.spyOn(Math, "random");
     const tosses = [
-      0.1,0.1,0.1, 0.1,0.1,0.1, // line 1: 6, changing yin
+      0.1,0.1,0.1, // line 1: 6, changing yin
       0.1,0.1,0.1, // line 2: 6, changing yin
       0.9,0.9,0.1, // line 3: 8, stable yin
       0.9,0.1,0.1, // line 4: 7, stable yang
