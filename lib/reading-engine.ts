@@ -1,3 +1,5 @@
+import { castIChingReading } from "./iching";
+
 export type ReadingMethod = "tarot" | "iching" | "lunar";
 
 export type Reading = {
@@ -178,11 +180,23 @@ function composeTarot(card: TarotSymbol, intention: string, reversed: boolean, d
   return `${card.imagery} ${card.surface} ${questionWitness(intention)} ${card.reveal}${inwardTurn}${difficultTruth} ${card.invitation}${discernmentGuidance}`.replace(/\s+/g, " ").trim();
 }
 
-function composeIChing(symbol: IChingSymbol, intention: string, discernment: boolean) {
-  const discernmentLineForReading = discernment ? ` ${discernmentLine}` : "";
-  return `${symbol.imagery} ${symbol.surface} ${questionWitness(intention)} ${symbol.reveal} ${symbol.horizon}${discernmentLineForReading}`.replace(/\s+/g, " ").trim();
+function composeIChingReading(reading: ReturnType<typeof castIChingReading>, intention: string, discernment: boolean) {
+  const lines = reading.lines.map((line) =>
+    `Line ${line.position}: ${line.value === 6 ? "Old yin (broken, changing to yang)" : line.value === 9 ? "Old yang (solid, changing to yin)" : line.value === 7 ? "Young yang (solid, stable)" : "Young yin (broken, stable)"}${line.changing ? " · CHANGING" : " · stable"}`
+  ).join("\n");
+  const moving = reading.changingPositions.length ? reading.changingPositions.join(", ") : "none";
+  return [
+    `Primary Hexagram: ${reading.primary.number} · ${reading.primary.name} — ${reading.primary.title}`,
+    `Six lines, counted from the bottom upward:\n${lines}`,
+    `Changing lines: ${moving}.`,
+    reading.changingPositions.length
+      ? `Outcome Hexagram: ${reading.outcome.number} · ${reading.outcome.name} — ${reading.outcome.title}. The changing lines transform the primary figure into this relating figure. Interpret the original condition, each moving line, and the direction shown by the outcome as one connected reading.`
+      : `Outcome Hexagram: unchanged. With no moving lines, the relating figure is the same as the primary Hexagram ${reading.primary.number}.`,
+    reading.lineGuidance,
+    questionWitness(intention),
+    discernment ? discernmentLine : "",
+  ].filter(Boolean).join("\n\n");
 }
-
 export function createReading(method: ReadingMethod, intention: string): Reading {
   const discernment = highStakesPattern.test(intention);
   const createdAt = new Date().toISOString();
@@ -203,15 +217,15 @@ export function createReading(method: ReadingMethod, intention: string): Reading
     };
   }
 
-  const symbol = pick(iching);
+  const ichingReading = castIChingReading();
   return {
     id: `${createdAt}-${Math.random().toString(36).slice(2, 8)}`,
     createdAt,
     method,
     intention: intention.trim(),
-    symbol: symbol.symbol,
-    subtitle: symbol.subtitle,
-    reflection: composeIChing(symbol, intention, discernment),
+    symbol: ichingReading.title,
+    subtitle: ichingReading.subtitle,
+    reflection: composeIChingReading(ichingReading, intention, discernment),
     discernment,
     accent: "moss",
   };
