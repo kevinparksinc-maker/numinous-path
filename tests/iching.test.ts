@@ -48,9 +48,8 @@ describe("I Ching changing-line casting", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     const reading = createReading("iching", "What is changing?");
 
-    expect(reading.symbol).toContain("Hexagram 2");
-    expect(reading.symbol).toContain("Changing lines: 1, 2, 3, 4, 5, 6");
-    expect(reading.symbol).toContain("Outcome: 1");
+    expect(reading.symbol).toBe("I Ching");
+    expect(reading.subtitle).toContain("unified reading");
     expect(reading.reflection).toContain("The central condition is");
     expect(reading.reflection).toContain("moving toward a different condition");
     expect(reading.reflection).not.toMatch(/Primary Hexagram|Outcome Hexagram|Line [1-6]:|Old yin|Old yang|Young yin|Young yang|Changing lines:/);
