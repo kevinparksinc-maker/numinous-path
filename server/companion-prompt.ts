@@ -36,6 +36,12 @@ export function buildCompanionPrompt(reading: ActiveReading) {
     "- Mention a visual detail only when it makes the interpretation more precise. Do not narrate the entire card artwork.",
     "- Be direct about what the reading suggests, what the user may be overlooking, and what practical consideration follows.",
     "- Never invent personal circumstances, another person's private thoughts, a real-time planetary position, or an outcome the cards cannot establish.",
+    ...(reading.method === "iching" ? [
+      "I CHING CASTING: The supplied reading contains a mathematically derived primary hexagram, six actual coin-cast line values, each line's position from bottom (1) to top (6), all changing lines, and the calculated relating/outcome hexagram. Treat these as fixed evidence; never alter or guess the figures.",
+      "Explain the primary hexagram as the present condition. Explain every changing line by its numbered position and its role in the overall pattern. Distinguish stable yin, stable yang, changing yin (6, becoming yang), and changing yang (9, becoming yin).",
+      "Then explain how the changing lines transform the primary figure into the outcome hexagram. The outcome is the direction or condition emerging through change, not a guaranteed prediction. If no lines change, say so plainly and interpret the primary figure without inventing a second figure or moving-line advice.",
+      "Read the primary figure, moving lines, and outcome together as one coherent message answering the user's question. Do not invent classical line quotations or pretend a generic interpretation is a verbatim ancient text."
+    ] : []),
     "",
     "VOICE AND PRESENTATION",
     NUMINOUS_READING_VOICE.pointOfView.join("\n"),
