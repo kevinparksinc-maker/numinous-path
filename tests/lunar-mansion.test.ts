@@ -8,9 +8,8 @@ describe("Lunar Mansion 36-decan mode", () => {
     const reading = buildLunarMansionFallback(
       [{position:"The matter",card:"Four of Pentacles",reversed:false}], ""
     );
-    expect(reading).toContain("Four of Pentacles");
-    expect(reading).toContain("Dhanishta");
-    expect(reading).toContain("Sa’d Bula’");
+    expect(reading).toContain("resources, work, stability");
+    expect(reading).not.toMatch(/Four of Pentacles|Dhanishta|Sa’d Bula’|decan|Nakshatra|Manzil/i);
     expect(reading.split("\n\n").length).toBeGreaterThan(2);
     expect(reading).not.toContain(String.raw`\\n\\n`);
     expect(reading).not.toContain("Across these 1 positions");
@@ -54,8 +53,8 @@ describe("Lunar Mansion 36-decan mode", () => {
     expect(prompt).toContain("Bharani");
     expect(prompt).toContain("Manzil overlays");
     const result = buildLunarMansionFallback(cards,reading.intention);
-    expect(result).toContain("Ashwini");
-    expect(result).toContain("Al-Butain");
-    expect(result).toContain("decan");
+    expect(result).toContain("Gestation");
+    expect(result).toContain("Quiet resourcefulness");
+    expect(result).not.toMatch(/Ashwini|Al-Butain|decan|Nakshatra|Manzil/i);
   });
 });
