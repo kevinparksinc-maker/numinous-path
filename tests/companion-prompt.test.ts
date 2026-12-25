@@ -59,7 +59,8 @@ describe("companion prompt", () => {
     const prompt = buildCompanionPrompt(iching);
 
     expect(prompt).toContain("Method: I Ching");
-    expect(prompt).toContain("Do not compress a complex reading into a short summary");
+    expect(prompt).toContain("Use the complete cast internally to understand the present condition and the direction of change");
+    expect(prompt).toContain("Do not recite hexagram numbers or names, list the six line values, explain coin arithmetic");
     expect(prompt).toContain("do not apply Tarot suit or Major Arcana statistics");
   });
 
@@ -73,7 +74,7 @@ describe("companion prompt", () => {
 
     expect(prompt).toContain("LUNAR MANSION LAYER");
     expect(prompt).toContain("as internal evidence only");
-    expect(prompt).toContain("do not speak the names of the signs, decans, rulers, Nakshatras, or Manzils");
+    expect(prompt).toContain("Do not speak the names of the signs, decans, rulers, Nakshatras, or Manzils");
     expect(prompt).toContain("Bharani");
     expect(prompt).toContain("Manzil");
   });
