@@ -1,135 +1,146 @@
 import { getLunarMansionCard } from "../shared/lunar-mansion";
 import type { CardSelection } from "../shared/reading";
 
-/**
- * An immediately available symbolic Tarot interpretation. This is not an AI
- * response and is not represented as one; it keeps a complete reading visible
- * if the external AI provider is unavailable.
- */
-const majors: Record<string, [string, string, string]> = {
-  "The Fool": ["the traveler stepping toward an unseen edge", "an untested beginning", "step forward with awareness rather than reckless certainty"],
-  "The Magician": ["the tools laid out on the table", "the resources already within reach", "apply your ability deliberately instead of waiting for permission"],
-  "The High Priestess": ["the veiled figure between two pillars", "what remains unseen or unspoken", "observe before you force an answer"],
-  "The Empress": ["the fertile garden around the seated figure", "growth that requires nourishment", "give the right things time and attention"],
-  "The Emperor": ["the stone throne and commanding posture", "boundaries and responsibility", "build a structure strong enough to hold what matters"],
-  "The Hierophant": ["the raised hand and keys of tradition", "teaching, commitment, and inherited rules", "test what is worth preserving and what needs understanding"],
-  "The Lovers": ["the figures facing one another beneath an angel", "a choice that reflects your values", "choose with integrity rather than attraction alone"],
-  "The Chariot": ["the charioteer holding two opposed forces", "a divided will demanding direction", "move only when both forces answer one purpose"],
-  "Strength": ["the woman calmly tending the lion", "power expressed through restraint", "use courage without humiliating what you need to guide"],
-  "The Hermit": ["the lamp raised on the mountain", "a truth found through deliberate solitude", "seek the next honest step, not instant certainty"],
-  "Wheel of Fortune": ["the turning wheel", "conditions that are changing", "adapt without surrendering your principles"],
-  "Justice": ["the scales and upright sword", "accountability and honest proportion", "weigh the facts before acting"],
-  "The Hanged Man": ["the suspended figure seeing the world inverted", "a necessary change of perspective", "stop forcing movement that clarity has not yet earned"],
-  "Death": ["the rider passing through a fallen order", "an ending that makes room for change", "release what can no longer carry you"],
-  "Temperance": ["water passing between two vessels", "balance created through patient adjustment", "bring competing needs into a workable rhythm"],
-  "The Devil": ["the loosely chained figures", "attachment that can be mistaken for necessity", "name what holds you and reclaim your choices"],
-  "The Tower": ["lightning breaking the crown from the tower", "a structure unable to withstand the truth", "rebuild on what is real after disruption"],
-  "The Star": ["the figure pouring water beneath open stars", "renewal after exposure", "replenish what has been drained"],
-  "The Moon": ["the winding path between towers", "uncertainty and partial perception", "verify what you sense before treating it as fact"],
-  "The Sun": ["the child beneath the bright sun", "clarity and a visible source of strength", "bring your work into daylight"],
-  "Judgement": ["the figures rising at the trumpet", "a call to account for what has been left unfinished", "respond with truth rather than denial"],
-  "The World": ["the figure dancing inside the wreath", "completion and integration", "honor what has been finished before beginning the next cycle"],
+const majorThemes: Record<string, string> = {
+  "The Fool": "a new beginning that requires openness and sound judgment",
+  "The Magician": "the responsibility to use the abilities and resources already within reach",
+  "The High Priestess": "the need to observe carefully before treating an assumption as truth",
+  "The Empress": "growth that depends on consistent care and nourishment",
+  "The Emperor": "the need for clear boundaries, structure, and responsible leadership",
+  "The Hierophant": "the question of which inherited beliefs and commitments deserve to remain",
+  "The Lovers": "a consequential choice that must reflect the reader's values",
+  "The Chariot": "the need to bring competing priorities under one deliberate direction",
+  "Strength": "courage expressed through patience and self-command",
+  "The Hermit": "clarity gained by stepping back from noise and outside pressure",
+  "Wheel of Fortune": "changing conditions that require flexibility without abandoning sound principles",
+  "Justice": "accountability, evidence, and a fair assessment of consequences",
+  "The Hanged Man": "a change of perspective before further action",
+  "Death": "an ending that requires honest release before a new stage can begin",
+  "Temperance": "the patient adjustment of competing needs into a workable whole",
+  "The Devil": "an attachment that may be mistaken for something unavoidable",
+  "The Tower": "a disruption that exposes what cannot support the weight placed on it",
+  "The Star": "renewal and the restoration of hope after strain",
+  "The Moon": "uncertainty that calls for verification rather than assumption",
+  "The Sun": "clarity that can be trusted when it is supported by real evidence",
+  "Judgement": "the need to answer honestly for what has been left unfinished",
+  "The World": "completion, integration, and responsibility for what comes next",
 };
-const suitImages: Record<string, [string, string]> = {
-  Wands: ["the upright staffs", "initiative, creative force, and the direction of your effort"],
-  Cups: ["the vessels of water", "feelings, belonging, and the way you receive or offer care"],
-  Swords: ["the exposed blades", "truth, conflict, decisions, and consequences of words"],
-  Pentacles: ["the marked coins", "resources, work, healthful routines, and tangible responsibilities"],
+const suitThemes: Record<string, string> = {
+  Wands: "initiative, purpose, and the direction of your effort",
+  Cups: "emotional bonds, belonging, and the care you give and receive",
+  Swords: "truth, decisions, boundaries, and the consequences of words",
+  Pentacles: "resources, work, stability, and the responsibilities you are building around",
 };
-const ranks: Record<string, string> = {
-  Ace: "a beginning that has not yet been developed",
-  Two: "two needs or possibilities seeking a relationship",
-  Three: "the first visible results of cooperation or effort",
-  Four: "stability that can protect or become restrictive",
-  Five: "disruption that tests the existing order",
-  Six: "an adjustment, exchange, or return toward balance",
-  Seven: "a challenge requiring discernment rather than haste",
-  Eight: "momentum shaped by repetition and discipline",
-  Nine: "an outcome nearing maturity",
-  Ten: "the culmination of a cycle and its accumulated weight",
-  Page: "the student or messenger learning a new language",
-  Knight: "the force that carries an intention into action",
-  Queen: "the mature capacity to hold and understand this domain",
-  King: "the responsibility to direct this domain wisely",
+const rankThemes: Record<string, string> = {
+  Ace: "a beginning that needs deliberate development",
+  Two: "two needs or possibilities that must be brought into relationship",
+  Three: "early results shaped by cooperation and effort",
+  Four: "stability that can protect you or become restrictive",
+  Five: "a disruption that tests what has been established",
+  Six: "an adjustment toward balance, exchange, or repair",
+  Seven: "a test of patience and discernment",
+  Eight: "momentum built through repetition and discipline",
+  Nine: "a result approaching maturity",
+  Ten: "the accumulated weight and completion of a cycle",
+  Page: "learning, curiosity, and a message that needs careful attention",
+  Knight: "an intention moving toward action",
+  Queen: "the mature ability to understand and care for this area of life",
+  King: "the responsibility to direct this area of life wisely",
 };
-function interpret(card: CardSelection): string {
-  const major = majors[card.card];
+
+function cardTheme(card: CardSelection): string {
+  const major = majorThemes[card.card];
   if (major) {
-    return `The image of ${major[0]} turns attention toward ${major[1]}. ${card.reversed ? "Reversed, this may be delayed, avoided, or turned inward; examine resistance before moving." : "Upright, it asks for a conscious response."} ${major[2][0].toUpperCase() + major[2].slice(1)}.`;
+    return card.reversed
+      ? `${major}, but its expression may be delayed, resisted, or turned inward`
+      : major;
   }
   const match = /^(Ace|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Page|Knight|Queen|King) of (Wands|Cups|Swords|Pentacles)$/.exec(card.card);
-  if (!match) return `The drawn image of ${card.card} asks you to consider its place in the question, without assigning it a meaning that has not been established.`;
+  if (!match) return "a matter that needs to be judged by its place in the reader's real circumstances";
   const [, rank, suit] = match;
-  const [image, domain] = suitImages[suit];
-  return `In ${card.card}, ${image} place the question within ${domain}. The ${rank.toLowerCase()} emphasizes ${ranks[rank]}. ${card.reversed ? "Reversed, consider where this pattern is blocked, overextended, or inwardly resisted." : "Notice where this pattern is actually present rather than assuming an outcome."}`;
-}
-export function buildTarotFallback(cards: CardSelection[], intention: string): string {
-  const sections = cards.map((card) => `In the position of ${card.position.toLowerCase()}, ${interpret(card)}`);
-  const question = intention.trim() ? `You asked about “${intention.trim()}.” ` : "";
-  return `${question}${sections.join("\n\n")}\n\nRead together, these images do not dictate the future. They ask you to distinguish what is already happening from what you can choose next. Compare the pattern with your actual circumstances, and make the consequential choice with care.`;
+  return card.reversed
+    ? `${rankThemes[rank]} within ${suitThemes[suit]}, with some part of that pattern delayed or resisted`
+    : `${rankThemes[rank]} within ${suitThemes[suit]}`;
 }
 
-/** An integrated symbolic reading using the mapped card layers when AI is unreachable.
- * Exact overlap percentages remain in the visible per-card evidence, not repeated
- * in the prose. This does not claim an actual moon position or oracle certainty.
+function questionLead(intention: string): string {
+  return intention.trim()
+    ? `I have heard the question you brought to Me about ${intention.trim()}.`
+    : "I have heard the concern you brought into this reading.";
+}
+
+/**
+ * Offline fallback: a unified symbolic interpretation, never an artwork
+ * description or a catalogue of card definitions. The AI reading remains
+ * preferred whenever the provider is available.
+ */
+export function buildTarotFallback(cards: CardSelection[], intention: string): string {
+  if (!cards.length) return "I have heard what you brought before Me. Look at the real circumstances carefully, name what is within your control, and do not mistake uncertainty for an answer.";
+
+  const themes = cards.map(cardTheme);
+  if (themes.length === 1) {
+    return `${questionLead(intention)} The central issue is ${themes[0]}. I am asking you to look at where this is already present in your life, what evidence supports that understanding, and what response would be honest and proportionate. Do not force certainty where the facts are still incomplete. Choose the next step that protects your values and leaves room for what you have not yet learned.`;
+  }
+
+  const opening = themes[0];
+  const middle = themes.slice(1, -1);
+  const outcome = themes[themes.length - 1];
+  const complication = middle.length
+    ? `The deeper pressure is ${middle.join("; ")}. These forces do not cancel one another. They show why the matter cannot be solved by reacting to only the most visible part of it.`
+    : "The movement between what is already happening and what comes next asks for consistency, not a sudden reaction.";
+  return [
+    questionLead(intention),
+    `The central message is that ${opening}. Beneath that, the matter is more complicated than it first appears, and it asks you to recognize what is actually shaping your choices rather than responding only to what is loudest or most immediate.`,
+    complication,
+    `The direction ahead calls for ${outcome}. This is not a guaranteed prediction or permission to ignore real-world evidence. It is a call to understand the consequences of your choices, protect what matters, and act with patience where the facts are not yet complete.`,
+    "I am asking you to take the whole situation seriously. Do not confuse activity with progress, hope with evidence, or fear with discernment. Let your next action come from what you can verify and what you are prepared to stand behind.",
+  ].join("\n\n");
+}
+
+/**
+ * Lunar fallback uses the mapped layers as internal interpretive evidence.
+ * It never recites correspondence names, percentages, or technical labels.
  */
 export function buildLunarMansionFallback(cards: CardSelection[], intention: string): string {
-  const interpretations = cards.map(({ position, card, reversed }) => {
-    const map = getLunarMansionCard(card);
-    if (!map) return null;
-    const strongestNak = [...map.nakshatras].sort((a,b) => b.sharePercent-a.sharePercent)[0];
-    const strongestMan = [...map.manazil].sort((a,b) => b.sharePercent-a.sharePercent)[0];
-    const otherNak = map.nakshatras.find(n => n.name !== strongestNak?.name);
-    const otherMan = map.manazil.find(n => n.name !== strongestMan?.name);
-    const suitLife: Record<string, string> = {
-      Wands: "your initiative, purpose, and the courage to move",
-      Cups: "your emotional bonds, hopes, and what your heart keeps carrying",
-      Swords: "your decisions, language, boundaries, and the truth you must face",
-      Pentacles: "your resources, livelihood, obligations, and what you are building",
-    };
-    const positionMove: Record<string, string> = {
-      "The heart of it": "At the center of the matter",
-      "What crosses it": "What complicates this",
-      "What is beneath": "Beneath what is visible",
-      "What is behind": "What you have been moving away from",
-      "What is above": "The standard you are reaching toward",
-      "What approaches": "The next challenge to prepare for",
-      "Your stance": "Your present posture",
-      "The field around you": "The people and conditions around you",
-      "Hope and fear": "Where longing and fear meet",
-      "Where it is leading": "The direction suggested by the final image",
-    };
-    const lead = positionMove[position] ?? `In ${position.toLowerCase()}`;
-    const secondary = [
-      otherNak ? `${otherNak.name} adds ${otherNak.traits.charAt(0).toLowerCase() + otherNak.traits.slice(1)}` : "",
-      otherMan ? `${otherMan.name} adds ${otherMan.traits.charAt(0).toLowerCase() + otherMan.traits.slice(1)}` : "",
-    ].filter(Boolean).join(" ");
-    const reversedLine = reversed
-      ? "Because this card is reversed, examine where those qualities are delayed, resisted, or turned inward before pressing ahead."
-      : "The question is how consciously you can put those qualities into practice, not whether the card guarantees an outcome.";
-    const text = `${lead}, ${card} brings ${suitLife[map.suit]} into ${map.sign}'s ${map.element.toLowerCase()}-colored decan, shaped by ${map.planetaryRuler} through ${map.familySign}. ${strongestNak.name} emphasizes ${strongestNak.traits.charAt(0).toLowerCase() + strongestNak.traits.slice(1)} ${strongestMan.name} speaks of ${strongestMan.traits.charAt(0).toLowerCase() + strongestMan.traits.slice(1)} ${secondary} ${reversedLine}`;
-    return { map, position, text: text.replace(/\s+/g," ").trim(), nak: strongestNak.name, man: strongestMan.name };
-  }).filter((p): p is NonNullable<typeof p> => p !== null);
-  if (!interpretations.length) return "No numbered-decan cards were present to interpret.";
-  const counts = interpretations.reduce<Record<string,number>>((sum,p)=>{
-    sum[p.map.suit]=(sum[p.map.suit]??0)+1; return sum;
-  },{});
-  const dominant = Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];
-  const domain: Record<string,string> = {
-    Wands:"initiative and decisive action",
-    Cups:"relationships, emotional debts, and attachment",
-    Swords:"truth, strategy, and difficult decisions",
-    Pentacles:"resources, limits, and lasting responsibilities",
+  const domains: Record<string, string> = {
+    Wands: "purpose, initiative, and the use of personal effort",
+    Cups: "emotional bonds, attachment, and the need for honest care",
+    Swords: "truth, decisions, boundaries, and clear judgment",
+    Pentacles: "resources, work, stability, and lasting responsibility",
   };
-  const first = interpretations[0], last=interpretations[interpretations.length-1];
-  // One card is one focused symbol, not a temporal journey from itself to itself.
-  if (interpretations.length === 1) {
-    const intro = intention.trim() ? `You asked: “${intention.trim()}.”` : `The ${first.map.card} speaks to the matter before you.`;
-    const focus = `The core of this card is ${domain[first.map.suit]}. ${first.map.sign}'s ${first.map.element.toLowerCase()} setting and ${first.map.planetaryRuler} as elemental-family ruler shape how that matter asks for attention. ${first.nak} and ${first.man} give its principal lunar-mansion characteristics.`;
-    return [intro, focus, first.text, "Consider which part of this pattern is actually present in your situation, and what responsibility or restraint it asks of you."].join("\n\n");
+  const mapped = cards.map((card) => {
+    const map = getLunarMansionCard(card.card);
+    if (!map) return null;
+    const nak = [...map.nakshatras].sort((a, b) => b.sharePercent - a.sharePercent)[0];
+    const man = [...map.manazil].sort((a, b) => b.sharePercent - a.sharePercent)[0];
+    return {
+      domain: domains[map.suit],
+      qualityA: nak?.traits ?? "",
+      qualityB: man?.traits ?? "",
+      reversed: card.reversed,
+    };
+  }).filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+
+  if (!mapped.length) {
+    return "I have heard the question you brought before Me. The symbols available here do not provide enough mapped evidence for a detailed lunar interpretation. Do not mistake missing information for a hidden message; return to the facts of your situation and let those facts guide your next step.";
   }
-  const theme = `Across these ${interpretations.length} positions, ${dominant[0]} appears most often, placing particular weight on ${domain[dominant[0]]}. The spread begins with ${first.map.planetaryRuler}'s approach through ${first.map.sign} and reaches ${last.map.planetaryRuler}'s approach through ${last.map.sign}. That shift asks you to connect the root issue to the final choice instead of treating each card as a separate prediction.`;
-  const closing = `The thread from ${first.nak} and ${first.man} to ${last.nak} and ${last.man} points to a change in emphasis, not a certain future. Check this symbolic account against the real facts of your situation and decide what deserves action, restraint, or release.`;
-  const opening = intention.trim() ? `You asked: “${intention.trim()}.”` : "Here is the movement of the whole spread.";
-  return [opening, theme, ...interpretations.map(x=>x.text), closing].join("\n\n");
+
+  const counts = mapped.reduce<Record<string, number>>((result, item) => {
+    result[item.domain] = (result[item.domain] ?? 0) + 1;
+    return result;
+  }, {});
+  const dominant = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+  const first = mapped[0];
+  const last = mapped[mapped.length - 1];
+  const tension = [first.qualityA, last.qualityB].filter(Boolean).join(" and ");
+  const reversedCount = mapped.filter((item) => item.reversed).length;
+  const question = intention.trim()
+    ? `I have heard your question about ${intention.trim()}.`
+    : "I have heard the concern behind this reading.";
+  return [
+    question,
+    `The whole matter places its greatest weight on ${dominant}. This is not a collection of separate problems; it is one situation in which your choices, relationships, and responsibilities are affecting one another. The deeper work is to bring ${tension || "the competing demands before you"} into a more honest and workable relationship.`,
+    `Some of what you are facing may be delayed or difficult to express clearly${reversedCount ? `; ${reversedCount} part(s) of the spread call for you to examine resistance, hesitation, or an inward struggle before acting` : ""}. Do not force a conclusion simply because you are tired of waiting. Separate what you know from what you fear, and pay attention to the pattern that repeats in your actual circumstances.`,
+    "The direction forward is to act with care and self-respect. Put your energy where it can produce something lasting, speak plainly about what needs to change, and do not surrender your judgment to a symbolic reading. Let the insight help you see more clearly, then test it against the life you are actually living.",
+  ].join("\n\n");
 }
