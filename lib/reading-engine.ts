@@ -100,7 +100,11 @@ export function createReading(method: ReadingMethod, intention: string): Reading
     createdAt,
     method,
     intention: intention.trim(),
-    symbol: [\n      ichingReading.title,\n      `Changing lines: ${ichingReading.changingPositions.length ? ichingReading.changingPositions.join(", ") : "none"}`,\n      `Outcome: ${ichingReading.outcome.number} · ${ichingReading.outcome.name} — ${ichingReading.outcome.title}`,\n    ].join("\n"),
+    symbol: [
+      ichingReading.title,
+      `Changing lines: ${ichingReading.changingPositions.length ? ichingReading.changingPositions.join(", ") : "none"}`,
+      `Outcome: ${ichingReading.outcome.number} · ${ichingReading.outcome.name} — ${ichingReading.outcome.title}`,
+    ].join("\n"),
     subtitle: ichingReading.subtitle,
     reflection: composeIChingReading(ichingReading, intention, discernment),
     discernment,
