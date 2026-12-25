@@ -21,6 +21,7 @@ describe("reading engine", () => {
     expect(reading.method).toBe("iching");
     expect(reading.discernment).toBe(true);
     expect(reading.reflection).toContain("Count its cost");
+    expect(reading.reflection).not.toMatch(/Primary Hexagram|Outcome Hexagram|Changing lines:|Line [1-6]:|Old yin|Old yang|Young yin|Young yang/);
   });
 
   it("keeps a past-present-future spread focused on the human meaning and full arc", () => {
