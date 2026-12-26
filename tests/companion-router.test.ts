@@ -25,6 +25,28 @@ describe("companion router", () => {
     invokeLLM.mockReset();
   });
 
+  it("designs distinct question-specific spread positions without forcing a preset count", async () => {
+    invokeLLM.mockResolvedValue({ choices: [{ message: { content: JSON.stringify({
+      name: "The Relationship Reality Check",
+      description: "A focused look at the dynamics shaping this relationship.",
+      positions: [
+        "Underlying dynamic: What is actually shaping this relationship right now?",
+        "My contribution: What am I bringing into this dynamic?",
+        "Unseen factor: What important influence am I overlooking?",
+        "Direction: What is this pattern moving toward if it continues?",
+      ],
+    }) } }] });
+    const caller = appRouter.createCaller({ user: null, req: {} as never, res: {} as never });
+    const result = await caller.spreadArchitect.design({
+      question: "What is really happening in this relationship, and what should I understand before deciding what to do?",
+      method: "tarot",
+    });
+    expect(result.positions).toHaveLength(4);
+    expect(result.positions[0]).toContain("Underlying dynamic");
+    expect(invokeLLM.mock.calls[0][0].messages[0].content).toContain("use only enough distinct positions");
+    expect(invokeLLM.mock.calls[0][0].messages[0].content).toContain("Avoid duplicate positions");
+  });
+
   it("returns a safe, actionable error when the AI key is missing", async () => {
     invokeLLM.mockRejectedValue(new Error("GROQ_NOT_CONFIGURED: Set GROQ_API_KEY in Render."));
     const caller = appRouter.createCaller({ user: null, req: {} as never, res: {} as never });
