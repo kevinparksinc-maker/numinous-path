@@ -1,4 +1,5 @@
 import type { ActiveReading } from "../shared/reading";
+import { buildKabbalahContext } from "./kabbalah";
 
 type MinorArcanaParts = { rank: string; suit: string };
 const MINOR_ARCANA = /^(Ace|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Page|Knight|Queen|King) of (Wands|Cups|Swords|Pentacles)$/;
@@ -57,5 +58,9 @@ export function buildSpreadSynthesisContext(reading: ActiveReading): string {
   }
 
   lines.push("- Treat these as observations, not conclusions. Explain only patterns that genuinely help answer the user's question.");
+  if (reading.kabbalahLayer !== false && reading.method !== "iching") {
+    lines.push("");
+    lines.push(buildKabbalahContext(cards));
+  }
   return lines.join("\n");
 }
