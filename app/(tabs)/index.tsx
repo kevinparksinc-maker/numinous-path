@@ -125,7 +125,7 @@ export default function PathScreen() {
 
   const designCustomSpread = async () => {
     if (intention.trim().length < 8) return;
-    const design = await spreadDesigner.mutateAsync({ question: intention.trim(), method: method === "lunar" ? "lunar" : "tarot" });
+    const design = await spreadDesigner.mutateAsync({ question: intention.trim(), method: method === "lunar" ? "lunar" : "tarot", kabbalahLayer: kabbalahEnabled });
     setCustomSpreadName(design.name);
     setCustomSpreadPositions(design.positions.join("\n"));
     haptic.success();
