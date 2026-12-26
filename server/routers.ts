@@ -19,6 +19,7 @@ const activeReadingSchema = z.object({
     reversed: z.boolean(),
   })).min(1).max(10),
   initialReading: z.string().max(50000),
+  kabbalahLayer: z.boolean().optional(),
 });
 
 const companionMessageSchema = z.object({
