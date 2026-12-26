@@ -14,6 +14,8 @@ export type ActiveReading = {
   intention: string;
   cards: CardSelection[];
   initialReading: string;
+  /** Hermetic Tree of Life correspondence overlay; enabled by default for Tarot and Lunar readings. */
+  kabbalahLayer?: boolean;
 };
 
 export type CompanionMessage = {
