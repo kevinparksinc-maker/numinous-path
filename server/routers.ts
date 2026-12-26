@@ -46,6 +46,7 @@ export const appRouter = router({
       .input(z.object({
         question: z.string().trim().min(8).max(1200),
         method: z.enum(["tarot", "lunar"]),
+        kabbalahLayer: z.boolean().default(true),
       }))
       .mutation(async ({ input }) => {
         try {
@@ -62,7 +63,10 @@ export const appRouter = router({
                   "Every position must investigate a different aspect and must be phrased as a precise question that its card will answer in the context of the user's question.",
                   "Avoid generic labels such as Past, Present, Future unless the question specifically calls for chronology. Avoid duplicate positions, vague spiritual filler, leading questions, and positions that assume another person's private thoughts or guarantee an outcome.",
                   "Include a concise spread name and description. Return ONLY valid JSON with exactly this shape: {\"name\": string, \"description\": string, \"positions\": string[]}.",
-                  "Each position should begin with a short distinct label followed by a colon and a clear question. Do not include card meanings or Kabbalah correspondences in the positions.",
+                  "Each position should begin with a short distinct label followed by a colon and a clear question. Do not include card meanings in the positions.",
+                  input.kabbalahLayer
+                    ? "For each position, append one fitting Tree of Life lens in square brackets, formatted exactly as [Sephirah: Name]. Choose only from Keter, Chokmah, Binah, Chesed, Geburah, Tiferet, Netzach, Hod, Yesod, and Malkuth. Treat this as an optional interpretive lens, not a fixed meaning."
+                    : "Do not assign Sephiroth or add any Kabbalah labels.",
                   "The spread method is " + input.method + ".",
                 ].join("\n"),
               },
