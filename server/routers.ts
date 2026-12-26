@@ -71,7 +71,7 @@ export const appRouter = router({
           });
           const raw = response.choices[0]?.message?.content;
           const content = typeof raw === "string" ? raw.trim() : "";
-          const json = content.match(/\\{[\\s\\S]*\\}/)?.[0];
+          const json = content.match(/\{[\s\S]*\}/)?.[0];
           if (!json) throw new Error("SPREAD_DESIGN_EMPTY");
           const parsed = JSON.parse(json) as { name?: unknown; description?: unknown; positions?: unknown };
           const result = z.object({
