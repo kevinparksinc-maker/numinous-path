@@ -34,6 +34,6 @@ describe("Kabbalah correspondence layer", () => {
     expect(context).toContain("Chesed ↔ Tiphareth");
     expect(context).toContain("Tiphareth, Briah (Creation)");
     expect(context).toContain("Synthesize repeated Sephiroth");
-    expect(context).toContain("not a claim that every Jewish Kabbalistic tradition");
+    expect(context).toContain("not present them as universal Jewish doctrine");
   });
 });
