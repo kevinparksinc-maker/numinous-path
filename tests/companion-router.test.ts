@@ -40,11 +40,13 @@ describe("companion router", () => {
     const result = await caller.spreadArchitect.design({
       question: "What is really happening in this relationship, and what should I understand before deciding what to do?",
       method: "tarot",
+      kabbalahLayer: true,
     });
     expect(result.positions).toHaveLength(4);
     expect(result.positions[0]).toContain("Underlying dynamic");
     expect(invokeLLM.mock.calls[0][0].messages[0].content).toContain("use only enough distinct positions");
     expect(invokeLLM.mock.calls[0][0].messages[0].content).toContain("Avoid duplicate positions");
+    expect(invokeLLM.mock.calls[0][0].messages[0].content).toContain("append one fitting Tree of Life lens");
   });
 
   it("returns a safe, actionable error when the AI key is missing", async () => {
