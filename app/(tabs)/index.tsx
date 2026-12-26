@@ -14,7 +14,7 @@ import { drawCards, TAROT_DECK, TAROT_SPREADS, type TarotSpread } from "@/lib/ta
 import { trpc } from "@/lib/trpc";
 import type { ActiveReading, CardSelection } from "@/shared/reading";
 
-type Stage = "home" | "intention" | "method" | "spread" | "draw-method" | "manual" | "reading";
+type Stage = "home" | "intention" | "method" | "spread" | "custom-spread" | "draw-method" | "manual" | "reading";
 type DrawMethod = "app" | "physical";
 
 const intentions = ["A choice I am weighing", "A relationship", "Work and direction", "What I cannot yet name"];
@@ -36,6 +36,9 @@ export default function PathScreen() {
   const [intention, setIntention] = useState("");
   const [method, setMethod] = useState<ReadingMethod>("tarot");
   const [spread, setSpread] = useState<TarotSpread>(TAROT_SPREADS[0]);
+  const [kabbalahEnabled, setKabbalahEnabled] = useState(true);
+  const [customSpreadName, setCustomSpreadName] = useState("My Custom Spread");
+  const [customSpreadPositions, setCustomSpreadPositions] = useState("");
   const [drawMethod, setDrawMethod] = useState<DrawMethod>("app");
   const [manualCards, setManualCards] = useState<CardSelection[]>([]);
   const [manualIndex, setManualIndex] = useState(0);
@@ -47,6 +50,7 @@ export default function PathScreen() {
   const [isSpeaking, setIsSpeaking] = useState(false);
 
   const companion = trpc.companion.reply.useMutation();
+  const spreadDesigner = trpc.spreadArchitect.design.useMutation();
   const filteredDeck = useMemo(() => (method === "lunar" ? LUNAR_MANSION_DECK : TAROT_DECK).filter((card) => card.toLowerCase().includes(manualQuery.toLowerCase())), [manualQuery, method]);
 
   const go = (next: Stage) => {
@@ -90,6 +94,7 @@ export default function PathScreen() {
       spreadName: spread.name,
       intention: intention.trim(),
       cards,
+      kabbalahLayer: method !== "iching" && kabbalahEnabled,
       initialReading: "",
     };
     await completeReading(active);
@@ -118,6 +123,29 @@ export default function PathScreen() {
     setManualIndex((index) => index + 1);
   };
 
+  const designCustomSpread = async () => {
+    if (intention.trim().length < 8) return;
+    const design = await spreadDesigner.mutateAsync({ question: intention.trim(), method: method === "lunar" ? "lunar" : "tarot", kabbalahLayer: kabbalahEnabled });
+    setCustomSpreadName(design.name);
+    setCustomSpreadPositions(design.positions.join("\n"));
+    haptic.success();
+  };
+
+  const saveCustomSpread = () => {
+    const positions = customSpreadPositions.split("\n").map((position) => position.trim()).filter(Boolean);
+    if (!customSpreadName.trim() || positions.length < 2 || positions.length > 10) return;
+    const custom: TarotSpread = {
+      id: "custom-" + Date.now(),
+      name: customSpreadName.trim().slice(0, 60),
+      description: "A spread designed around your own question.",
+      positions,
+      accent: "gold",
+    };
+    setSpread(custom);
+    haptic.success();
+    go("draw-method");
+  };
+
   const beginIChing = async () => {
     const generated = createReading("iching", intention);
     const active: ActiveReading = {
@@ -142,6 +170,10 @@ export default function PathScreen() {
     await stopSpeech();
     setIntention("");
     setSpread(TAROT_SPREADS[0]);
+    setKabbalahEnabled(true);
+    setCustomSpreadName("My Custom Spread");
+    setCustomSpreadPositions("");
+    spreadDesigner.reset();
     setManualCards([]);
     setManualIndex(0);
     setReading(null);
@@ -151,15 +183,20 @@ export default function PathScreen() {
   };
 
   if (stage === "intention") {
-    return <ScreenContainer className="p-5" containerClassName="bg-[#101321]"><ProgressHeader step="01 / INTENTION" onBack={() => go("home")} /><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.flowContent}><Text style={styles.flowTitle}>What are you bringing before Me?</Text><Text style={styles.flowCopy}>Write a question, tension, or hope. It stays on this device unless you choose to speak further with the companion.</Text><TextInput value={intention} onChangeText={setIntention} multiline placeholder="Write what is before you…" placeholderTextColor="#858A99" style={styles.textInput} textAlignVertical="top" /><Text style={styles.quickLabel}>OR BEGIN WITH</Text><View style={styles.chipWrap}>{intentions.map((item) => <Pressable key={item} onPress={() => { setIntention(item); haptic.select(); }} style={({ pressed }) => [styles.chip, intention === item && styles.chipActive, pressed && styles.pressed]}><Text style={[styles.chipText, intention === item && styles.chipTextActive]}>{item}</Text></Pressable>)}</View><View style={styles.flowSpacer} /><PrimaryButton label="Choose a path" onPress={() => go("method")} /></ScrollView></ScreenContainer>;
+    return <ScreenContainer className="p-5" containerClassName="bg-[#101321]"><ProgressHeader step="01 / INTENTION" onBack={() => go("home")} /><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.flowContent}><Text style={styles.flowTitle}>What are you bringing before Me?</Text><Text style={styles.flowCopy}>Write a question, tension, or hope. Numinous sends it to the AI service when you request a custom spread or an AI reading.</Text><TextInput value={intention} onChangeText={setIntention} multiline placeholder="Write what is before you…" placeholderTextColor="#858A99" style={styles.textInput} textAlignVertical="top" /><Text style={styles.quickLabel}>OR BEGIN WITH</Text><View style={styles.chipWrap}>{intentions.map((item) => <Pressable key={item} onPress={() => { setIntention(item); haptic.select(); }} style={({ pressed }) => [styles.chip, intention === item && styles.chipActive, pressed && styles.pressed]}><Text style={[styles.chipText, intention === item && styles.chipTextActive]}>{item}</Text></Pressable>)}</View><View style={styles.flowSpacer} /><PrimaryButton label="Choose a path" onPress={() => go("method")} /></ScrollView></ScreenContainer>;
   }
 
   if (stage === "method") {
-    return <ScreenContainer className="p-5" containerClassName="bg-[#101321]"><ProgressHeader step="02 / LANGUAGE" onBack={() => go("intention")} /><ScrollView contentContainerStyle={styles.flowContent} showsVerticalScrollIndicator={false}><Text style={styles.flowTitle}>Choose the language of this reading.</Text><Text style={styles.flowCopy}>Traditional Tarot, Lunar Mansion decan readings, or I Ching.</Text><Pressable onPress={() => { setMethod("tarot"); haptic.select(); }} style={({ pressed }) => [styles.methodCard, method === "tarot" && styles.methodSelected, pressed && styles.pressed]}><View style={[styles.methodIcon, { backgroundColor: "#C6A86A" }]}><MaterialIcons name="auto-awesome" size={23} color="#101321" /></View><View style={styles.methodCopy}><Text style={styles.methodName}>Tarot</Text><Text style={styles.methodDescription}>Choose a spread, then draw or enter your own cards.</Text></View><MaterialIcons name={method === "tarot" ? "radio-button-checked" : "radio-button-unchecked"} size={22} color={method === "tarot" ? "#C6A86A" : "#858A99"} /></Pressable><Pressable onPress={() => { setMethod("iching"); haptic.select(); }} style={({ pressed }) => [styles.methodCard, method === "iching" && styles.methodSelected, pressed && styles.pressed]}><View style={[styles.methodIcon, { backgroundColor: "#7D9077" }]}><MaterialIcons name="spa" size={23} color="#101321" /></View><View style={styles.methodCopy}><Text style={styles.methodName}>I Ching</Text><Text style={styles.methodDescription}>A present address and the direction of change.</Text></View><MaterialIcons name={method === "iching" ? "radio-button-checked" : "radio-button-unchecked"} size={22} color={method === "iching" ? "#7D9077" : "#858A99"} /></Pressable><Pressable onPress={() => { setMethod("lunar"); haptic.select(); }} style={({ pressed }) => [styles.methodCard, method === "lunar" && styles.methodSelected, pressed && styles.pressed]}><View style={[styles.methodIcon, { backgroundColor: "#9B82C8" }]}><MaterialIcons name="nights-stay" size={23} color="#101321" /></View><View style={styles.methodCopy}><Text style={styles.methodName}>Lunar Mansion Mode</Text><Text style={styles.methodDescription}>36 cards (2–10). Each spans a 10° decan with its ruler, Nakshatra and Arabic Manzil layers.</Text></View><MaterialIcons name={method === "lunar" ? "radio-button-checked" : "radio-button-unchecked"} size={22} color={method === "lunar" ? "#9B82C8" : "#858A99"} /></Pressable><View style={styles.flowSpacer} /><PrimaryButton label="Continue" onPress={() => method === "iching" ? void beginIChing() : go("spread")} /></ScrollView></ScreenContainer>;
+    return <ScreenContainer className="p-5" containerClassName="bg-[#101321]"><ProgressHeader step="02 / LANGUAGE" onBack={() => go("intention")} /><ScrollView contentContainerStyle={styles.flowContent} showsVerticalScrollIndicator={false}><Text style={styles.flowTitle}>Choose the language of this reading.</Text><Text style={styles.flowCopy}>Traditional Tarot, Lunar Mansion decan readings, or I Ching.</Text><Pressable onPress={() => { setMethod("tarot"); haptic.select(); }} style={({ pressed }) => [styles.methodCard, method === "tarot" && styles.methodSelected, pressed && styles.pressed]}><View style={[styles.methodIcon, { backgroundColor: "#C6A86A" }]}><MaterialIcons name="auto-awesome" size={23} color="#101321" /></View><View style={styles.methodCopy}><Text style={styles.methodName}>Tarot</Text><Text style={styles.methodDescription}>Choose a spread, then draw or enter your own cards.</Text></View><MaterialIcons name={method === "tarot" ? "radio-button-checked" : "radio-button-unchecked"} size={22} color={method === "tarot" ? "#C6A86A" : "#858A99"} /></Pressable><Pressable onPress={() => { setMethod("iching"); haptic.select(); }} style={({ pressed }) => [styles.methodCard, method === "iching" && styles.methodSelected, pressed && styles.pressed]}><View style={[styles.methodIcon, { backgroundColor: "#7D9077" }]}><MaterialIcons name="spa" size={23} color="#101321" /></View><View style={styles.methodCopy}><Text style={styles.methodName}>I Ching</Text><Text style={styles.methodDescription}>A present address and the direction of change.</Text></View><MaterialIcons name={method === "iching" ? "radio-button-checked" : "radio-button-unchecked"} size={22} color={method === "iching" ? "#7D9077" : "#858A99"} /></Pressable><Pressable onPress={() => { setMethod("lunar"); haptic.select(); }} style={({ pressed }) => [styles.methodCard, method === "lunar" && styles.methodSelected, pressed && styles.pressed]}><View style={[styles.methodIcon, { backgroundColor: "#9B82C8" }]}><MaterialIcons name="nights-stay" size={23} color="#101321" /></View><View style={styles.methodCopy}><Text style={styles.methodName}>Lunar Mansion Mode</Text><Text style={styles.methodDescription}>36 cards (2–10). Each spans a 10° decan with its ruler, Nakshatra and Arabic Manzil layers.</Text></View><MaterialIcons name={method === "lunar" ? "radio-button-checked" : "radio-button-unchecked"} size={22} color={method === "lunar" ? "#9B82C8" : "#858A99"} /></Pressable>{method !== "iching" && <View style={styles.kabbalahToggle}><View style={{ flex: 1 }}><Text style={styles.reversedTitle}>Kabbalah / Tree of Life layer</Text><Text style={styles.reversedCopy}>Add Sephiroth, the 22 paths, and the four-world correspondences to the reading synthesis.</Text></View><Switch value={kabbalahEnabled} onValueChange={(value) => { setKabbalahEnabled(value); haptic.select(); }} trackColor={{ false: "#3E4658", true: "#C6A86A" }} thumbColor="#F5F0E6" /></View>}<View style={styles.flowSpacer} /><PrimaryButton label="Continue" onPress={() => method === "iching" ? void beginIChing() : go("spread")} /></ScrollView></ScreenContainer>;
   }
 
   if (stage === "spread") {
-    return <ScreenContainer containerClassName="bg-[#101321]"><FlatList data={TAROT_SPREADS} keyExtractor={(item) => item.id} contentContainerStyle={styles.flatContent} ListHeaderComponent={<><View style={styles.flowHeader}><BackButton onPress={() => go("method")} /><Text style={styles.step}>03 / SPREAD</Text></View><Text style={styles.flowTitle}>How much of the matter needs to be seen?</Text><Text style={styles.flowCopy}>Choose the shape that fits the question. You can draw here or enter cards from your own deck. Lunar Mansion Mode uses only the 36 numbered Minor Arcana cards.</Text></>} renderItem={({ item }) => <Pressable onPress={() => { setSpread(item); haptic.select(); go("draw-method"); }} style={({ pressed }) => [styles.spreadCard, pressed && styles.pressed]}><View style={[styles.spreadNumber, { backgroundColor: item.accent === "moss" ? "#7D9077" : item.accent === "clay" ? "#C98072" : item.accent === "ink" ? "#596174" : "#C6A86A" }]}><Text style={styles.spreadNumberText}>{item.positions.length}</Text></View><View style={styles.spreadCopy}><Text style={styles.spreadName}>{item.name}</Text><Text style={styles.spreadDescription}>{item.description}</Text><Text style={styles.spreadPositions}>{item.positions.join(" · ")}</Text></View><MaterialIcons name="chevron-right" size={22} color="#9FA5B4" /></Pressable>} /></ScreenContainer>;
+    return <ScreenContainer containerClassName="bg-[#101321]"><FlatList data={TAROT_SPREADS} keyExtractor={(item) => item.id} contentContainerStyle={styles.flatContent} ListHeaderComponent={<><View style={styles.flowHeader}><BackButton onPress={() => go("method")} /><Text style={styles.step}>03 / SPREAD</Text></View><Text style={styles.flowTitle}>How much of the matter needs to be seen?</Text><Text style={styles.flowCopy}>Choose the shape that fits the question. You can draw here or enter cards from your own deck. Lunar Mansion Mode uses only the 36 numbered Minor Arcana cards.</Text></>} renderItem={({ item }) => <Pressable onPress={() => { setSpread(item); haptic.select(); go("draw-method"); }} style={({ pressed }) => [styles.spreadCard, pressed && styles.pressed]}><View style={[styles.spreadNumber, { backgroundColor: item.accent === "moss" ? "#7D9077" : item.accent === "clay" ? "#C98072" : item.accent === "ink" ? "#596174" : "#C6A86A" }]}><Text style={styles.spreadNumberText}>{item.positions.length}</Text></View><View style={styles.spreadCopy}><Text style={styles.spreadName}>{item.name}</Text><Text style={styles.spreadDescription}>{item.description}</Text><Text style={styles.spreadPositions}>{item.positions.join(" · ")}</Text></View><MaterialIcons name="chevron-right" size={22} color="#9FA5B4" /></Pressable>} ListFooterComponent={<Pressable onPress={() => go("custom-spread")} style={({ pressed }) => [styles.customSpreadButton, pressed && styles.pressed]}><MaterialIcons name="add-circle-outline" size={22} color="#C6A86A" /><View style={{ flex: 1 }}><Text style={styles.spreadName}>Build a custom spread</Text><Text style={styles.spreadDescription}>Name your layout and define up to ten positions.</Text></View><MaterialIcons name="chevron-right" size={22} color="#9FA5B4" /></Pressable>} /></ScreenContainer>;
+  }
+
+  if (stage === "custom-spread") {
+    const positionsCount = customSpreadPositions.split("\n").map((position) => position.trim()).filter(Boolean).length;
+    return <ScreenContainer className="p-5" containerClassName="bg-[#101321]"><ProgressHeader step="CUSTOM SPREAD" onBack={() => go("spread")} /><ScrollView contentContainerStyle={styles.flowContent} keyboardShouldPersistTaps="handled"><Text style={styles.flowTitle}>Build the spread around your question.</Text><Text style={styles.flowCopy}>Numinous identifies the distinct things your question needs to examine, then recommends only the cards required. Edit the result before drawing.</Text><View style={styles.kabbalahToggle}><View style={{ flex: 1 }}><Text style={styles.reversedTitle}>YOUR QUESTION</Text><Text style={styles.reversedCopy}>{intention.trim() || "No question entered yet. Go back and write the question this spread should investigate."}</Text></View></View><PrimaryButton label={spreadDesigner.isPending ? "Designing your spread…" : "Design positions from my question"} icon="auto-awesome" disabled={intention.trim().length < 8 || spreadDesigner.isPending} onPress={() => void designCustomSpread()} />{spreadDesigner.error && <Text style={{ color: "#E7A49A", fontSize: 12, lineHeight: 18, marginTop: 10 }}>{spreadDesigner.error.message}</Text>}<Text style={styles.quickLabel}>SPREAD NAME</Text><TextInput value={customSpreadName} onChangeText={setCustomSpreadName} maxLength={60} placeholder="Name your spread" placeholderTextColor="#858A99" style={styles.searchInput} /><Text style={styles.quickLabel}>CARD POSITIONS · ONE QUESTION PER LINE</Text><TextInput value={customSpreadPositions} onChangeText={setCustomSpreadPositions} multiline textAlignVertical="top" placeholder={"Underlying dynamic: What is really shaping this situation?\nWhat is hidden: What important factor am I missing?\nDirection: Where is this moving if nothing changes?"} placeholderTextColor="#858A99" style={[styles.textInput, { minHeight: 220, marginTop: 0 }]} /><Text style={styles.spreadDescription}>{positionsCount} of 10 positions. Edit wording, add or remove lines, or move lines to reorder the spread. Each position should ask a distinct question.</Text><View style={styles.flowSpacer} /><PrimaryButton label="Use this custom spread" disabled={!customSpreadName.trim() || positionsCount < 2 || positionsCount > 10} onPress={saveCustomSpread} /></ScrollView></ScreenContainer>;
   }
 
   if (stage === "draw-method") {
@@ -215,6 +252,8 @@ const styles = StyleSheet.create({
   chipTextActive: { color: "#101321" },
   flowSpacer: { flex: 1, minHeight: 32 },
   methodCard: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "#171B2B", borderRadius: 20, borderWidth: 1, borderColor: "#30364A", padding: 16, marginTop: 22 },
+  kabbalahToggle: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "#171B2B", borderRadius: 16, borderWidth: 1, borderColor: "#8A7448", padding: 14, marginTop: 17 },
+  customSpreadButton: { flexDirection: "row", alignItems: "center", gap: 13, backgroundColor: "#1A2030", borderRadius: 18, borderWidth: 1, borderColor: "#8A7448", borderStyle: "dashed", padding: 16, marginTop: 7 },
   methodSelected: { borderColor: "#C6A86A" },
   methodIcon: { height: 48, width: 48, borderRadius: 15, alignItems: "center", justifyContent: "center" },
   methodCopy: { flex: 1 },

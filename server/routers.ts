@@ -19,6 +19,7 @@ const activeReadingSchema = z.object({
     reversed: z.boolean(),
   })).min(1).max(10),
   initialReading: z.string().max(50000),
+  kabbalahLayer: z.boolean().optional(),
 });
 
 const companionMessageSchema = z.object({
@@ -38,6 +39,70 @@ export const appRouter = router({
         success: true,
       } as const;
     }),
+  }),
+
+  spreadArchitect: router({
+    design: publicProcedure
+      .input(z.object({
+        question: z.string().trim().min(8).max(1200),
+        method: z.enum(["tarot", "lunar"]),
+        kabbalahLayer: z.boolean().default(true),
+      }))
+      .mutation(async ({ input }) => {
+        try {
+          const response = await invokeLLM({
+            model: process.env.GROQ_API_KEY ? (process.env.GROQ_MODEL || "openai/gpt-oss-120b") : "claude-sonnet-4-6",
+            maxTokens: 1100,
+            messages: [
+              {
+                role: "system",
+                content: [
+                  "You are the Numinous Spread Architect. Design a Tarot spread around the user's exact question.",
+                  "Do not select a preset layout or force a fixed card count. First identify what the question actually needs to investigate, then use only enough distinct positions to cover those dimensions.",
+                  "Use 2 to 10 positions. Most focused questions need 3 to 6; use more only when the question genuinely contains several separate dimensions.",
+                  "Every position must investigate a different aspect and must be phrased as a precise question that its card will answer in the context of the user's question.",
+                  "Avoid generic labels such as Past, Present, Future unless the question specifically calls for chronology. Avoid duplicate positions, vague spiritual filler, leading questions, and positions that assume another person's private thoughts or guarantee an outcome.",
+                  "Include a concise spread name and description. Return ONLY valid JSON with exactly this shape: {\"name\": string, \"description\": string, \"positions\": string[]}.",
+                  "Each position should begin with a short distinct label followed by a colon and a clear question. Do not include card meanings in the positions.",
+                  input.kabbalahLayer
+                    ? "For each position, append one fitting Tree of Life lens in square brackets, formatted exactly as [Sephirah: Name]. Choose only from Keter, Chokmah, Binah, Chesed, Geburah, Tiferet, Netzach, Hod, Yesod, and Malkuth. Treat this as an optional interpretive lens, not a fixed meaning."
+                    : "Do not assign Sephiroth or add any Kabbalah labels.",
+                  "The spread method is " + input.method + ".",
+                ].join("\n"),
+              },
+              { role: "user", content: "Design a spread for this exact question:\n" + input.question },
+            ],
+          });
+          const raw = response.choices[0]?.message?.content;
+          const content = typeof raw === "string" ? raw.trim() : "";
+          const json = content.match(/\{[\s\S]*\}/)?.[0];
+          if (!json) throw new Error("SPREAD_DESIGN_EMPTY");
+          const parsed = JSON.parse(json) as { name?: unknown; description?: unknown; positions?: unknown };
+          const result = z.object({
+            name: z.string().trim().min(1).max(60),
+            description: z.string().trim().min(1).max(220),
+            positions: z.array(z.string().trim().min(8).max(180)).min(2).max(10),
+          }).parse(parsed);
+          const normalized = result.positions.map((position) => position.trim());
+          if (new Set(normalized.map((position) => position.toLowerCase())).size !== normalized.length) {
+            throw new Error("SPREAD_DESIGN_DUPLICATE_POSITIONS");
+          }
+          return { ...result, positions: normalized };
+        } catch (error) {
+          const detail = error instanceof Error ? error.message : "";
+          const code = detail.includes("NOT_CONFIGURED") || detail.includes("not configured") ? "AI_NOT_CONFIGURED" :
+            detail.includes("RATE_LIMITED") ? "AI_RATE_LIMITED" :
+            detail.includes("SPREAD_DESIGN") ? "AI_SPREAD_DESIGN_FAILED" : "AI_PROVIDER_ERROR";
+          console.warn("[Spread Architect] Design failure:", code);
+          const messages: Record<string, string> = {
+            AI_NOT_CONFIGURED: "AI_NOT_CONFIGURED: Numinous needs its AI provider configured.",
+            AI_RATE_LIMITED: "AI_RATE_LIMITED: The AI usage limit was reached. Please retry later.",
+            AI_SPREAD_DESIGN_FAILED: "AI_SPREAD_DESIGN_FAILED: Numinous could not produce a valid spread. Please try again or write the positions yourself.",
+            AI_PROVIDER_ERROR: "AI_PROVIDER_ERROR: The spread could not be designed. Please try again.",
+          };
+          throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: messages[code] });
+        }
+      }),
   }),
 
   companion: router({
