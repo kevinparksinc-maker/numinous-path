@@ -64,7 +64,7 @@ export default function PathScreen() {
     try {
       const result = await companion.mutateAsync({
         reading: active,
-        messages: [{ role: "user", content: "NUMINOUS_READING_INSTRUCTION" }],
+        messages: [{ role: "user", content: NUMINOUS_READING_INSTRUCTION }],
       });
       if (!result.message?.trim()) throw new Error("AI returned an empty reading");
       const completed = { ...active, initialReading: result.message };
