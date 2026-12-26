@@ -38,7 +38,7 @@ export default function PathScreen() {
   const [spread, setSpread] = useState<TarotSpread>(TAROT_SPREADS[0]);
   const [kabbalahEnabled, setKabbalahEnabled] = useState(true);
   const [customSpreadName, setCustomSpreadName] = useState("My Custom Spread");
-  const [customSpreadPositions, setCustomSpreadPositions] = useState("What is happening\nWhat is hidden\nWhat needs attention");
+  const [customSpreadPositions, setCustomSpreadPositions] = useState("");
   const [drawMethod, setDrawMethod] = useState<DrawMethod>("app");
   const [manualCards, setManualCards] = useState<CardSelection[]>([]);
   const [manualIndex, setManualIndex] = useState(0);
@@ -50,6 +50,7 @@ export default function PathScreen() {
   const [isSpeaking, setIsSpeaking] = useState(false);
 
   const companion = trpc.companion.reply.useMutation();
+  const spreadDesigner = trpc.spreadArchitect.design.useMutation();
   const filteredDeck = useMemo(() => (method === "lunar" ? LUNAR_MANSION_DECK : TAROT_DECK).filter((card) => card.toLowerCase().includes(manualQuery.toLowerCase())), [manualQuery, method]);
 
   const go = (next: Stage) => {
@@ -122,9 +123,17 @@ export default function PathScreen() {
     setManualIndex((index) => index + 1);
   };
 
+  const designCustomSpread = async () => {
+    if (intention.trim().length < 8) return;
+    const design = await spreadDesigner.mutateAsync({ question: intention.trim(), method: method === "lunar" ? "lunar" : "tarot" });
+    setCustomSpreadName(design.name);
+    setCustomSpreadPositions(design.positions.join("\n"));
+    haptic.success();
+  };
+
   const saveCustomSpread = () => {
     const positions = customSpreadPositions.split("\n").map((position) => position.trim()).filter(Boolean);
-    if (!customSpreadName.trim() || positions.length < 1 || positions.length > 10) return;
+    if (!customSpreadName.trim() || positions.length < 2 || positions.length > 10) return;
     const custom: TarotSpread = {
       id: "custom-" + Date.now(),
       name: customSpreadName.trim().slice(0, 60),
@@ -163,7 +172,8 @@ export default function PathScreen() {
     setSpread(TAROT_SPREADS[0]);
     setKabbalahEnabled(true);
     setCustomSpreadName("My Custom Spread");
-    setCustomSpreadPositions("What is happening\nWhat is hidden\nWhat needs attention");
+    setCustomSpreadPositions("");
+    spreadDesigner.reset();
     setManualCards([]);
     setManualIndex(0);
     setReading(null);
@@ -186,7 +196,9 @@ export default function PathScreen() {
 
   if (stage === "custom-spread") {
     const positionsCount = customSpreadPositions.split("\n").map((position) => position.trim()).filter(Boolean).length;
-    return <ScreenContainer className="p-5" containerClassName="bg-[#101321]"><ProgressHeader step="CUSTOM SPREAD" onBack={() => go("spread")} /><ScrollView contentContainerStyle={styles.flowContent} keyboardShouldPersistTaps="handled"><Text style={styles.flowTitle}>Build the layout you need.</Text><Text style={styles.flowCopy}>Give the spread a name, then write one position per line. Use up to ten positions. Each card will stay attached to the position you define.</Text><Text style={styles.quickLabel}>SPREAD NAME</Text><TextInput value={customSpreadName} onChangeText={setCustomSpreadName} maxLength={60} placeholder="Name your spread" placeholderTextColor="#858A99" style={styles.searchInput} /><Text style={styles.quickLabel}>POSITIONS · ONE PER LINE</Text><TextInput value={customSpreadPositions} onChangeText={setCustomSpreadPositions} multiline textAlignVertical="top" placeholder={"What is happening\nWhat is hidden\nWhat needs attention"} placeholderTextColor="#858A99" style={[styles.textInput, { minHeight: 220, marginTop: 0 }]} /><Text style={styles.spreadDescription}>{positionsCount} of 10 positions. Leave a line blank to remove it.</Text><View style={styles.flowSpacer} /><PrimaryButton label="Use this custom spread" disabled={!customSpreadName.trim() || positionsCount < 1 || positionsCount > 10} onPress={saveCustomSpread} /></ScrollView></ScreenContainer>;
+    return <ScreenContainer className="p-5" containerClassName="bg-[#101321]"><ProgressHeader step="CUSTOM SPREAD" onBack={() => go("spread")} /><ScrollView contentContainerStyle={styles.flowContent} keyboardShouldPersistTaps="handled"><Text style={styles.flowTitle}>Build the spread around your question.</Text><Text style={styles.flowCopy}>Numinous identifies the distinct things your question needs to examine, then recommends only the cards required. Edit the result before drawing.</Text><View style={styles.kabbalahToggle}><View style={{ flex: 1 }}><Text style={styles.reversedTitle}>YOUR QUESTION</Text><Text style={styles.reversedCopy}>{intention.trim() || "No question entered yet. Go back and write the question this spread should investigate."}</Text></View></View><PrimaryButton label={spreadDesigner.isPending ? "Designing your spread…" : "Design positions from my question"} icon="auto-awesome" disabled={intention.trim().length < 8 || spreadDesigner.isPending} onPress={() => void designCustomSpread()} />{spreadDesigner.error && <Text style={{ color: "#E7A49A", fontSize: 12, lineHeight: 18, marginTop: 10 }}>{spreadDesigner.error.message}</Text>}<Text style={styles.quickLabel}>SPREAD NAME</Text><TextInput value={customSpreadName} onChangeText={setCustomSpreadName} maxLength={60} placeholder="Name your spread" placeholderTextColor="#858A99" style={styles.searchInput} /><Text style={styles.quickLabel}>CARD POSITIONS · ONE QUESTION PER LINE</Text><TextInput value={customSpreadPositions} onChangeText={setCustomSpreadPositions} multiline textAlignVertical="top" placeholder={"Underlying dynamic: What is really shaping this situation?
+What is hidden: What important factor am I missing?
+Direction: Where is this moving if nothing changes?"} placeholderTextColor="#858A99" style={[styles.textInput, { minHeight: 220, marginTop: 0 }]} /><Text style={styles.spreadDescription}>{positionsCount} of 10 positions. Edit wording, add or remove lines, or move lines to reorder the spread. Each position should ask a distinct question.</Text><View style={styles.flowSpacer} /><PrimaryButton label="Use this custom spread" disabled={!customSpreadName.trim() || positionsCount < 2 || positionsCount > 10} onPress={saveCustomSpread} /></ScrollView></ScreenContainer>;
   }
 
   if (stage === "draw-method") {
