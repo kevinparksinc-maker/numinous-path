@@ -1,11 +1,12 @@
 import { lunarMansionContext } from "../shared/lunar-mansion";
+import { angelCardContext } from "../shared/angelic-wisdom";
 import { buildSpreadSynthesisContext } from "../lib/spread-synthesis";
 import { NUMINOUS_READING_INSTRUCTION } from "../lib/reading-voice";
 import type { ActiveReading } from "../shared/reading";
 
 export function buildCompanionPrompt(reading: ActiveReading) {
   const cardContext = reading.cards
-    .map((entry) => entry.position + ": " + entry.card + (entry.reversed ? " (reversed)" : "") + (reading.method === "lunar" ? "\n  " + lunarMansionContext(entry.card) : ""))
+    .map((entry) => entry.position + ": " + entry.card + (entry.reversed ? " (reversed)" : "") + (reading.method === "lunar" ? "\n  " + lunarMansionContext(entry.card) : reading.method === "angelic" ? "\n  " + angelCardContext(entry.card) : ""))
     .join("\n");
   const synthesisContext = buildSpreadSynthesisContext(reading);
 
@@ -18,7 +19,7 @@ export function buildCompanionPrompt(reading: ActiveReading) {
     "Treat the previous reading as conversational context, not unquestionable evidence or authority. If it contains an unsupported assumption, invented circumstance, mistaken correspondence, or overconfident prediction, correct it plainly rather than defending or repeating it. The actual cards, positions, supplied correspondences and reader-provided facts are authoritative.",
     "Do not infer that a person, event, relationship, project or circumstance exists merely because it appeared in the previous reading. Keep possibilities distinct from facts. Do not make the companion sound like a customer-support report or coaching checklist.",
     "READING DATA",
-    "Method: " + (reading.method === "tarot" ? "Tarot" : reading.method === "lunar" ? "Lunar Mansion (36 numbered Tarot decans)" : "I Ching"),
+    "Method: " + (reading.method === "tarot" ? "Tarot" : reading.method === "lunar" ? "Lunar Mansion (36 numbered Tarot decans)" : reading.method === "angelic" ? "Angelic Wisdom (72 Shem HaMephorash angels plus six supplementary archangel cards)" : "I Ching"),
     "Spread: " + reading.spreadName,
     "Question or intention: " + (reading.intention || "No question was supplied."),
     ...(reading.method === "iching" ? [
@@ -28,6 +29,11 @@ export function buildCompanionPrompt(reading: ActiveReading) {
         ? "Use the reader's question as the organizing thread for every position."
         : "No question was supplied. Give a complete open consultation of the reader's present condition and the direction or response suggested by the cast. Do not refuse, ask for a question, invent a hidden question, or assume a specific relationship, job, conflict, family situation, or event.",
       "Do not dump line numbers or coin values into the prose. Use them internally to interpret the structure and movement. Name a hexagram only when doing so genuinely helps explain the reading.",
+    ] : []),
+    ...(reading.method === "angelic" ? [
+      "ANGELIC WISDOM INTERPRETATION: This reading uses the 72-fold Shem HaMephorash angelic sequence, with six separate supplementary archangel cards from Travis McHenry's Angel Tarot. The numbered 72 are the Kabbalistic core; the six archangels are additional cards and must never be counted as angels 73–78 or merged into the 72-fold order.",
+      "Interpret each angel by its identity, traditional name and available Kabbalistic choir grouping. Explain the angel's specific message in the assigned position and how it narrows the actual question. Do not substitute generic angelic reassurance. Do not invent sigils, divine names, offices, planetary or zodiac correspondences, or quotations from McHenry's guidebook. Transliteration and historical correspondences vary; distinguish the broad Shem tradition from deck-specific details that have not been verified. Treat any extra angels added in future as a clearly separate supplementary collection, never as replacements or additions to the canonical 72.",
+      "This is symbolic interpretation, not verified fact or guaranteed prediction. Make the strongest precise interpretation supported by the angel identity, position, question and surrounding cards, then state what remains uncertain."
     ] : []),
     "Cards and positions:",
     cardContext,
