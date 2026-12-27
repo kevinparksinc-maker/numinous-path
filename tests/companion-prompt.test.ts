@@ -139,4 +139,23 @@ describe("companion prompt", () => {
     expect(prompt).toContain("Explain what the relevant Nakshatra contributes to the card's message");
     expect(prompt).toContain("clearly distinguishing thematic comparison from an established correspondence");
   });
+  it("gives Angelic Wisdom a distinct, precise Kabbalistic interpretation context", () => {
+    const angelic = buildCompanionPrompt({
+      ...tarotReading,
+      method: "angelic" as const,
+      spreadName: "Angelic Wisdom Consultation",
+      cards: [
+        { position: "Central message", card: "Vehuiah", reversed: false },
+        { position: "Supporting influence", card: "Michael", reversed: false },
+      ],
+    });
+    expect(angelic).toContain("Method: Angelic Wisdom");
+    expect(angelic).toContain("ANGELIC WISDOM INTERPRETATION");
+    expect(angelic).toContain("72-fold Shem HaMephorash");
+    expect(angelic).toContain("six separate supplementary archangel cards");
+    expect(angelic).toContain("Shem HaMephorash angel #1");
+    expect(angelic).toContain("outside the numbered 72");
+    expect(angelic).toContain("Do not invent sigils, divine names");
+  });
+
 });
