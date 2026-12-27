@@ -102,6 +102,10 @@ describe("companion prompt", () => {
     expect(prompt).toContain("Hexagram 5: Xu — Waiting");
     expect(prompt).toContain("Changing lines: 2, 5");
     expect(prompt).toContain("do not apply Tarot suit or Major Arcana statistics");
+    expect(prompt).toContain("State what the primary hexagram is saying about the actual question");
+    expect(prompt).toContain("Give each changing line a clear contextual message");
+    expect(prompt).toContain("what the resulting hexagram says about the direction or transformed condition");
+    expect(prompt).toContain("thematic parallels with Kabbalistic ideas");
   });
 
   it("passes the lunar mansion overlays as internal interpretive evidence", () => {
@@ -116,5 +120,8 @@ describe("companion prompt", () => {
     expect(prompt).toContain("Nakshatra and Manzil testimony");
     expect(prompt).toContain("Bharani");
     expect(prompt).toContain("Manzil");
+    expect(prompt).toContain("For each selected card, state its direct message in its position");
+    expect(prompt).toContain("Explain what the relevant Nakshatra contributes to the card's message");
+    expect(prompt).toContain("clearly distinguishing thematic comparison from an established correspondence");
   });
 });
