@@ -34,7 +34,7 @@ export const appRouter = router({
     design: publicProcedure
       .input(z.object({
         question: z.string().trim().max(1200).default(""),
-        method: z.enum(["tarot", "lunar", "iching"]),
+        method: z.enum(["tarot", "lunar", "iching", "angelic"]),
       }))
       .mutation(async ({ input }) => {
         try {
