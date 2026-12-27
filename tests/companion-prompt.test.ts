@@ -2,79 +2,85 @@ import { describe, expect, it } from "vitest";
 
 import { buildCompanionPrompt } from "../server/companion-prompt";
 
+const tarotReading = {
+  id: "reading-1",
+  createdAt: "2026-12-26T00:00:00.000Z",
+  method: "tarot" as const,
+  spreadName: "Past · Present · Future",
+  intention: "Should I make a large investment?",
+  cards: [
+    { position: "Past", card: "Two of Wands", reversed: false },
+    { position: "Present", card: "The Sun", reversed: false },
+    { position: "Future", card: "The Lovers", reversed: false },
+  ],
+  initialReading: "A test reading.",
+};
+
 describe("companion prompt", () => {
-  const reading = {
-    id: "reading-1",
-    createdAt: "2026-08-20T00:00:00.000Z",
-    method: "tarot" as const,
-    spreadName: "Past · Present · Future",
-    intention: "Should I make a large investment?",
-    cards: [
-      { position: "Past", card: "Two of Wands", reversed: false },
-      { position: "Present", card: "The Sun", reversed: false },
-      { position: "Future", card: "The Lovers", reversed: false },
-    ],
-    initialReading: "A test reading.",
-  };
+  it("uses the shared Master Interpretation framework and natural connected prose", () => {
+    const prompt = buildCompanionPrompt(tarotReading);
 
-  it("preserves the divine first-person voice while requiring plain modern language", () => {
-    const prompt = buildCompanionPrompt(reading);
-
-    expect(prompt).toContain("Speak in first person as a wise, loving, discerning divine presence");
-    expect(prompt).toContain("as though God is speaking personally to them");
-    expect(prompt).toContain("simple, modern, natural, and immediately understandable");
-    expect(prompt).toContain("If the user asks for simpler language, simplify the words immediately without dropping the divine voice or the underlying insight");
-    expect(prompt).toContain("Do not replace it with a neutral Tarot reader");
+    expect(prompt).toContain("You are Numinous Path's master interpreter");
+    expect(prompt).toContain("THE NUMINOUS SYNTHESIS METHOD");
+    expect(prompt).toContain("POSITIONAL AND RELATIONAL INTELLIGENCE");
+    expect(prompt).toContain("CONVERGENCE AND EMERGENT MEANING");
+    expect(prompt).toContain("Bring the spread's strongest themes, relationships, tensions, resources and direction into one coherent message");
+    expect(prompt).toContain("Deliver the reading as a natural, continuous message in clear contemporary language");
+    expect(prompt).toContain("Do not write like a project report");
   });
 
-  it("preserves card positions, synthesis, and high-stakes discernment", () => {
-    const prompt = buildCompanionPrompt(reading);
+  it("passes actual cards, positions, and computed spread evidence", () => {
+    const prompt = buildCompanionPrompt(tarotReading);
 
     expect(prompt).toContain("Two of Wands");
     expect(prompt).toContain("Present: The Sun");
-    expect(prompt).toContain("Read the spread as one connected system");
-    expect(prompt).toContain("NEVER describe card artwork or visual details");
-    expect(prompt).toContain("Treat card identities, positions, reversals, astrology, decans, Nakshatras, Manzils, rulers, and all other correspondences as internal evidence");
-    expect(prompt).toContain("Deliver the finished interpretation, not the construction process");
-    expect(prompt).not.toContain("Mention a visual detail only when it makes the interpretation more precise");
-    expect(prompt).toContain("real-world evidence");
-    expect(prompt).toContain("never present a card as a command");
-  });
-
-  it("includes computed spread evidence without inventing a dominant suit", () => {
-    const prompt = buildCompanionPrompt(reading);
-
     expect(prompt).toContain("Spread evidence");
     expect(prompt).toContain("Major Arcana cards: The Sun, The Lovers");
     expect(prompt).toContain("No suit repeats in this spread.");
+    expect(prompt).toContain("Should I make a large investment?");
   });
 
-  it("uses the same plain-language depth contract for I Ching readings", () => {
+  it("keeps broad or unstated questions open instead of inventing circumstances", () => {
+    const prompt = buildCompanionPrompt({ ...tarotReading, intention: "" });
+
+    expect(prompt).toContain("Question or intention: No question was supplied.");
+    expect(prompt).toContain("Do not assume which domain the reader means when the question is broad or unstated");
+    expect(prompt).toContain("If the question is missing or broad, keep the interpretation appropriately open");
+  });
+
+  it("interprets complete I Ching casts and supports an open reading without a question", () => {
     const iching = {
-      ...reading,
+      ...tarotReading,
       method: "iching" as const,
-      spreadName: "One changing address",
-      cards: [{ position: "Present address", card: "Waiting", reversed: false }],
+      spreadName: "Open I Ching Consultation",
+      intention: "",
+      cards: [{
+        position: "The present condition",
+        card: "Hexagram 5: Xu — Waiting\nPrimary pattern: 111010\nLine 1: 7 (yang, stable); Line 2: 6 (yin, changing); Line 3: 8 (yin, stable); Line 4: 7 (yang, stable); Line 5: 9 (yang, changing); Line 6: 8 (yin, stable)\nChanging lines: 2, 5\nOutcome: Hexagram 38: Kui — Opposition (110101)",
+        reversed: false,
+      }],
     };
     const prompt = buildCompanionPrompt(iching);
 
     expect(prompt).toContain("Method: I Ching");
-    expect(prompt).toContain("Use the complete cast internally to understand the present condition and the direction of change");
-    expect(prompt).toContain("Do not recite hexagram numbers or names, list the six line values, explain coin arithmetic");
+    expect(prompt).toContain("I CHING CAST EVIDENCE");
+    expect(prompt).toContain("Each position contains a separate complete six-line three-coin cast");
+    expect(prompt).toContain("No question was supplied. Give a complete open consultation");
+    expect(prompt).toContain("Hexagram 5: Xu — Waiting");
+    expect(prompt).toContain("Changing lines: 2, 5");
     expect(prompt).toContain("do not apply Tarot suit or Major Arcana statistics");
   });
 
-  it("passes both lunar mansion overlays to the companion", () => {
+  it("passes the lunar mansion overlays as internal interpretive evidence", () => {
     const lunar = {
-      ...reading,
+      ...tarotReading,
       method: "lunar" as const,
       cards: [{ position: "The matter", card: "Three of Wands", reversed: false }],
     };
     const prompt = buildCompanionPrompt(lunar);
 
-    expect(prompt).toContain("LUNAR MANSION LAYER");
-    expect(prompt).toContain("as internal evidence only");
-    expect(prompt).toContain("Do not speak the names of the signs, decans, rulers, Nakshatras, or Manzils");
+    expect(prompt).toContain("LUNAR MANSION MODE");
+    expect(prompt).toContain("Nakshatra and Manzil testimony");
     expect(prompt).toContain("Bharani");
     expect(prompt).toContain("Manzil");
   });
