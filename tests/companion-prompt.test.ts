@@ -40,14 +40,23 @@ describe("companion prompt", () => {
     expect(prompt).toContain("Should I make a large investment?");
   });
 
-  it("locks the interpretation to the original question subject, including for another person", () => {
-    const prompt = buildCompanionPrompt({ ...tarotReading, intention: "What is happening in her life right now?" });
+  it("follows the intended target without defaulting every reading to the querent", () => {
+    const female = buildCompanionPrompt({ ...tarotReading, intention: "What is happening in her life right now?" });
+    const male = buildCompanionPrompt({ ...tarotReading, intention: "What is happening in his career right now?" });
+    const collective = buildCompanionPrompt({ ...tarotReading, intention: "What is happening within our team?" });
+    const relationship = buildCompanionPrompt({ ...tarotReading, intention: "Where is this relationship heading?" });
+    const self = buildCompanionPrompt({ ...tarotReading, intention: "What should I understand about my next decision?" });
 
-    expect(prompt).toContain("FIXED QUESTION SUBJECT");
-    expect(prompt).toContain("If the reader asks about another person, interpret the spread from that person's perspective");
-    expect(prompt).toContain("FIXED SUBJECT FOR THIS READING");
-    expect(prompt).toContain("do not turn the reading back toward the querent merely because a later message is rephrased");
-    expect(prompt).toContain("What is happening in her life right now?");
+    for (const prompt of [female, male, collective, relationship, self]) {
+      expect(prompt).toContain("INTENDED READING TARGET");
+      expect(prompt).toContain("INTENDED TARGET FOR THIS READING");
+      expect(prompt).toContain("Do not assume that the person asking is the subject");
+    }
+    expect(female).toContain("What is happening in her life right now?");
+    expect(male).toContain("What is happening in his career right now?");
+    expect(collective).toContain("What is happening within our team?");
+    expect(relationship).toContain("Where is this relationship heading?");
+    expect(self).toContain("What should I understand about my next decision?");
   });
 
   it("keeps broad or unstated questions open instead of inventing circumstances", () => {
