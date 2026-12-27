@@ -46,17 +46,25 @@ describe("companion prompt", () => {
     const collective = buildCompanionPrompt({ ...tarotReading, intention: "What is happening within our team?" });
     const relationship = buildCompanionPrompt({ ...tarotReading, intention: "Where is this relationship heading?" });
     const self = buildCompanionPrompt({ ...tarotReading, intention: "What should I understand about my next decision?" });
+    const ambientEnergy = buildCompanionPrompt({ ...tarotReading, intention: "What is the energy around me right now?" });
+    const relocation = buildCompanionPrompt({ ...tarotReading, intention: "What happens if I move to this place?" });
+    const placeConnection = buildCompanionPrompt({ ...tarotReading, intention: "What is my energy pertaining to this place?" });
+    const cosmic = buildCompanionPrompt({ ...tarotReading, intention: "What do the planets indicate?" });
 
-    for (const prompt of [female, male, collective, relationship, self]) {
+    for (const prompt of [female, male, collective, relationship, self, ambientEnergy, relocation, placeConnection, cosmic]) {
       expect(prompt).toContain("INTENDED READING TARGET");
       expect(prompt).toContain("INTENDED TARGET FOR THIS READING");
-      expect(prompt).toContain("Do not assume that the person asking is the subject");
+      expect(prompt).toContain("Distinguish three things whenever relevant");
     }
     expect(female).toContain("What is happening in her life right now?");
     expect(male).toContain("What is happening in his career right now?");
     expect(collective).toContain("What is happening within our team?");
     expect(relationship).toContain("Where is this relationship heading?");
     expect(self).toContain("What should I understand about my next decision?");
+    expect(ambientEnergy).toContain("What is the energy around me right now?");
+    expect(relocation).toContain("What happens if I move to this place?");
+    expect(placeConnection).toContain("What is my energy pertaining to this place?");
+    expect(cosmic).toContain("What do the planets indicate?");
   });
 
   it("keeps broad or unstated questions open instead of inventing circumstances", () => {
