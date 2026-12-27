@@ -15,7 +15,7 @@ const activeReadingSchema = z.object({
   intention: z.string().max(1200),
   cards: z.array(z.object({
     position: z.string().min(1).max(120),
-    card: z.string().min(1).max(120),
+    card: z.string().min(1).max(1800),
     reversed: z.boolean(),
   })).min(1).max(10),
   initialReading: z.string().max(50000),
@@ -29,6 +29,69 @@ const companionMessageSchema = z.object({
 export const appRouter = router({
   // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
+
+  spreadArchitect: router({
+    design: publicProcedure
+      .input(z.object({
+        question: z.string().trim().max(1200).default(""),
+        method: z.enum(["tarot", "lunar", "iching"]),
+      }))
+      .mutation(async ({ input }) => {
+        try {
+          const openConsultation = !input.question;
+          const response = await invokeLLM({
+            model: process.env.GROQ_API_KEY ? (process.env.GROQ_MODEL || "openai/gpt-oss-120b") : "claude-sonnet-4-6",
+            maxTokens: 1100,
+            messages: [
+              {
+                role: "system",
+                content: [
+                  "You are the Numinous Spread Architect. Design a divination spread for the selected method, using the reader's exact question when one is supplied.",
+                  "Do not select a preset layout or force a fixed card count. Identify the distinct dimensions that need examination, then use only enough positions to cover them.",
+                  "Use 2 to 10 positions. Focused matters usually need 2 to 5; use more only when genuinely necessary.",
+                  "Every position must examine a different dimension and be phrased as a clear, specific question or investigative focus. Avoid duplicates, vague spiritual filler, leading questions, assumed personal circumstances, another person's private thoughts, and guaranteed outcomes.",
+                  input.method === "iching"
+                    ? "This is an I Ching spread. Each position will receive its own complete six-line cast. Design positions as distinct aspects for separate I Ching consultations, not Tarot card meanings or card positions."
+                    : input.method === "lunar"
+                      ? "This is Lunar Mansion divination using the 36 numbered Minor Arcana decans. Every position will receive one numbered decan card."
+                      : "This is Tarot divination. Every position will receive one Tarot card.",
+                  openConsultation
+                    ? "No question was supplied. Design an open consultation that gives a useful reading of the reader's present condition, underlying influences, meaningful tension, and possible direction without inventing a specific life situation."
+                    : "Build the spread around this exact question. Do not broaden it into a generic life reading.",
+                  "Return ONLY valid JSON with exactly this shape: {\"name\": string, \"description\": string, \"positions\": string[]}. Each position should begin with a short label and then a precise question or focus. Do not include card meanings.",
+                ].join("\n"),
+              },
+              { role: "user", content: openConsultation ? "Design an open " + input.method + " consultation. No question was supplied." : "Design a " + input.method + " spread for this exact question:\n" + input.question },
+            ],
+          });
+          const raw = response.choices[0]?.message?.content;
+          const content = typeof raw === "string" ? raw.trim() : "";
+          const json = content.match(/\\{[\\s\\S]*\\}/)?.[0];
+          if (!json) throw new Error("SPREAD_DESIGN_EMPTY");
+          const parsed = JSON.parse(json) as { name?: unknown; description?: unknown; positions?: unknown };
+          const result = z.object({
+            name: z.string().trim().min(1).max(60),
+            description: z.string().trim().min(1).max(220),
+            positions: z.array(z.string().trim().min(4).max(180)).min(2).max(10),
+          }).parse(parsed);
+          const positions = result.positions.map((position) => position.trim());
+          if (new Set(positions.map((position) => position.toLowerCase())).size !== positions.length) throw new Error("SPREAD_DESIGN_DUPLICATE_POSITIONS");
+          return { ...result, positions };
+        } catch (error) {
+          const detail = error instanceof Error ? error.message : "";
+          const code = detail.includes("NOT_CONFIGURED") || detail.includes("not configured") ? "AI_NOT_CONFIGURED" : detail.includes("RATE_LIMITED") ? "AI_RATE_LIMITED" : detail.includes("SPREAD_DESIGN") ? "AI_SPREAD_DESIGN_FAILED" : "AI_PROVIDER_ERROR";
+          console.warn("[Spread Architect] Design failure:", code);
+          const messages: Record<string, string> = {
+            AI_NOT_CONFIGURED: "AI_NOT_CONFIGURED: Numinous needs its AI provider configured.",
+            AI_RATE_LIMITED: "AI_RATE_LIMITED: The AI usage limit was reached. Please retry later.",
+            AI_SPREAD_DESIGN_FAILED: "AI_SPREAD_DESIGN_FAILED: Numinous could not produce a valid spread. Please try again or write the positions yourself.",
+            AI_PROVIDER_ERROR: "AI_PROVIDER_ERROR: The spread could not be designed. Please try again.",
+          };
+          throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: messages[code] });
+        }
+      }),
+  }),
+
   auth: router({
     me: publicProcedure.query((opts) => opts.ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {
