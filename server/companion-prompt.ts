@@ -19,6 +19,14 @@ export function buildCompanionPrompt(reading: ActiveReading) {
     "Method: " + (reading.method === "tarot" ? "Tarot" : reading.method === "lunar" ? "Lunar Mansion (36 numbered Tarot decans)" : "I Ching"),
     "Spread: " + reading.spreadName,
     "Question or intention: " + (reading.intention || "No question was supplied."),
+    ...(reading.method === "iching" ? [
+      "I CHING CAST EVIDENCE: Each position contains a separate complete six-line three-coin cast. The cast data includes the primary hexagram, all six line values and yin/yang states, which lines are changing, and the resulting hexagram. Treat these supplied results as fixed evidence. Never recalculate, alter, omit, or invent a line or hexagram.",
+      "Interpret every position's cast in relation to that position and then synthesize the casts as one spread. Distinguish each primary condition from its own resulting figure. Explain how the positions reinforce, qualify, or challenge one another. Do not treat multiple position casts as one six-line figure.",
+      reading.intention.trim()
+        ? "Use the reader's question as the organizing thread for every position."
+        : "No question was supplied. Give a complete open consultation of the reader's present condition and the direction or response suggested by the cast. Do not refuse, ask for a question, invent a hidden question, or assume a specific relationship, job, conflict, family situation, or event.",
+      "Do not dump line numbers or coin values into the prose. Use them internally to interpret the structure and movement. Name a hexagram only when doing so genuinely helps explain the reading.",
+    ] : []),
     "Cards and positions:",
     cardContext,
     synthesisContext,

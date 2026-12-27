@@ -6,7 +6,8 @@ import { router } from "expo-router";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { haptic } from "@/lib/haptics";
-import { createReading, type ReadingMethod } from "@/lib/reading-engine";
+import type { ReadingMethod } from "@/lib/reading-engine";
+import { castIChingReading } from "@/lib/iching";
 import { buildTarotFallback, buildLunarMansionFallback } from "@/lib/tarot-fallback";
 import { getLunarMansionCard, LUNAR_MANSION_DECK } from "@/shared/lunar-mansion";
 import { setActiveReading } from "@/lib/active-reading-store";
@@ -15,10 +16,20 @@ import { drawCards, TAROT_DECK, TAROT_SPREADS, type TarotSpread } from "@/lib/ta
 import { trpc } from "@/lib/trpc";
 import type { ActiveReading, CardSelection } from "@/shared/reading";
 
-type Stage = "home" | "intention" | "method" | "spread" | "draw-method" | "manual" | "reading";
+type Stage = "home" | "intention" | "method" | "spread" | "custom-spread" | "draw-method" | "manual" | "reading";
 type DrawMethod = "app" | "physical";
 
 const intentions = ["A choice I am weighing", "A relationship", "Work and direction", "What I cannot yet name"];
+
+const ICHING_SPREADS: TarotSpread[] = [
+  { id: "iching-open", name: "Open I Ching Consultation", description: "A complete reading of the present condition and its direction. No question required.", positions: ["The present condition"], accent: "moss" },
+  { id: "iching-threefold", name: "Threefold Consultation", description: "Separate casts for the situation, its underlying influence, and its direction.", positions: ["The situation as it stands", "The influence beneath the situation", "The direction of change"], accent: "moss" },
+];
+
+function formatIChingCast(cast: ReturnType<typeof castIChingReading>) {
+  const lines = cast.lines.map((line) => `Line ${line.position}: ${line.value} (${line.yang ? "yang" : "yin"}${line.changing ? ", changing" : ", stable"})`).join("; ");
+  return `Hexagram ${cast.primary.number}: ${cast.primary.name} — ${cast.primary.title}\nPrimary pattern: ${cast.primary.pattern}\n${lines}\nChanging lines: ${cast.changingPositions.length ? cast.changingPositions.join(", ") : "none"}\nOutcome: Hexagram ${cast.outcome.number}: ${cast.outcome.name} — ${cast.outcome.title} (${cast.outcome.pattern})`;
+}
 
 function PrimaryButton({ label, onPress, icon = "arrow-forward", muted = false, disabled = false }: { label: string; onPress: () => void; icon?: keyof typeof MaterialIcons.glyphMap; muted?: boolean; disabled?: boolean }) {
   return <Pressable disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.primaryButton, muted && styles.secondaryButton, disabled && styles.disabled, pressed && styles.pressed]}><Text style={[styles.primaryButtonText, muted && styles.secondaryButtonText]}>{label}</Text><MaterialIcons name={icon} size={19} color={muted ? "#F5F0E6" : "#101321"} /></Pressable>;
@@ -37,6 +48,8 @@ export default function PathScreen() {
   const [intention, setIntention] = useState("");
   const [method, setMethod] = useState<ReadingMethod>("tarot");
   const [spread, setSpread] = useState<TarotSpread>(TAROT_SPREADS[0]);
+  const [customSpreadName, setCustomSpreadName] = useState("My Custom Spread");
+  const [customSpreadPositions, setCustomSpreadPositions] = useState("");
   const [drawMethod, setDrawMethod] = useState<DrawMethod>("app");
   const [manualCards, setManualCards] = useState<CardSelection[]>([]);
   const [manualIndex, setManualIndex] = useState(0);
@@ -48,6 +61,7 @@ export default function PathScreen() {
   const [isSpeaking, setIsSpeaking] = useState(false);
 
   const companion = trpc.companion.reply.useMutation();
+  const spreadDesigner = trpc.spreadArchitect.design.useMutation();
   const filteredDeck = useMemo(() => (method === "lunar" ? LUNAR_MANSION_DECK : TAROT_DECK).filter((card) => card.toLowerCase().includes(manualQuery.toLowerCase())), [manualQuery, method]);
 
   const go = (next: Stage) => {
@@ -72,7 +86,7 @@ export default function PathScreen() {
       await setActiveReading(completed);
       haptic.success();
     } catch {
-      const fallback = fallbackReading ?? (active.method === "lunar" ? buildLunarMansionFallback(active.cards, active.intention) : buildTarotFallback(active.cards, active.intention));
+      const fallback = fallbackReading ?? (active.method === "lunar" ? buildLunarMansionFallback(active.cards, active.intention) : active.method === "iching" ? "The I Ching cast has been saved, but the AI interpretation service is unavailable. Retry the reading to receive its full interpretation." : buildTarotFallback(active.cards, active.intention));
       const completed = { ...active, initialReading: fallback };
       setReading(completed);
       setAiUnavailable(true);
@@ -97,12 +111,26 @@ export default function PathScreen() {
   };
 
   const drawInApp = () => {
+    haptic.medium();
+    if (method === "iching") {
+      const cards = spread.positions.map((position) => ({ position, card: formatIChingCast(castIChingReading()), reversed: false }));
+      const active: ActiveReading = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        createdAt: new Date().toISOString(),
+        method: "iching",
+        spreadName: spread.name,
+        intention: intention.trim(),
+        cards,
+        initialReading: "",
+      };
+      void completeReading(active);
+      return;
+    }
     const cards = (method === "lunar" ? [...LUNAR_MANSION_DECK].sort(() => Math.random() - 0.5).slice(0, spread.positions.length) : drawCards(spread.positions.length)).map((card, index) => ({
       position: spread.positions[index],
       card,
       reversed: Math.random() > 0.82,
     }));
-    haptic.medium();
     void createActiveTarotReading(cards);
   };
 
@@ -119,18 +147,23 @@ export default function PathScreen() {
     setManualIndex((index) => index + 1);
   };
 
-  const beginIChing = async () => {
-    const generated = createReading("iching", intention);
-    const active: ActiveReading = {
-      id: generated.id,
-      createdAt: generated.createdAt,
-      method: "iching",
-      spreadName: "One changing address",
-      intention: intention.trim(),
-      cards: [{ position: "Present address", card: generated.symbol, reversed: false }],
-      initialReading: "",
-    };
-    await completeReading(active, generated.reflection);
+  const designCustomSpread = async () => {
+    try {
+      const design = await spreadDesigner.mutateAsync({ question: intention.trim(), method });
+      setCustomSpreadName(design.name);
+      setCustomSpreadPositions(design.positions.join("\n"));
+      haptic.success();
+    } catch {
+      // The mutation error is shown beside the editable positions field.
+    }
+  };
+
+  const saveCustomSpread = () => {
+    const positions = customSpreadPositions.split("\n").map((position) => position.trim()).filter(Boolean);
+    if (!customSpreadName.trim() || positions.length < 2 || positions.length > 10) return;
+    setSpread({ id: "custom-" + Date.now(), name: customSpreadName.trim().slice(0, 60), description: "A spread designed around this divination.", positions, accent: method === "iching" ? "moss" : "gold" });
+    haptic.success();
+    go("draw-method");
   };
 
   const listen = async () => {
@@ -143,6 +176,9 @@ export default function PathScreen() {
     await stopSpeech();
     setIntention("");
     setSpread(TAROT_SPREADS[0]);
+    setCustomSpreadName("My Custom Spread");
+    setCustomSpreadPositions("");
+    spreadDesigner.reset();
     setManualCards([]);
     setManualIndex(0);
     setReading(null);
@@ -156,15 +192,22 @@ export default function PathScreen() {
   }
 
   if (stage === "method") {
-    return <ScreenContainer className="p-5" containerClassName="bg-[#101321]"><ProgressHeader step="02 / LANGUAGE" onBack={() => go("intention")} /><ScrollView contentContainerStyle={styles.flowContent} showsVerticalScrollIndicator={false}><Text style={styles.flowTitle}>Choose the language of this reading.</Text><Text style={styles.flowCopy}>Traditional Tarot, Lunar Mansion decan readings, or I Ching.</Text><Pressable onPress={() => { setMethod("tarot"); haptic.select(); }} style={({ pressed }) => [styles.methodCard, method === "tarot" && styles.methodSelected, pressed && styles.pressed]}><View style={[styles.methodIcon, { backgroundColor: "#C6A86A" }]}><MaterialIcons name="auto-awesome" size={23} color="#101321" /></View><View style={styles.methodCopy}><Text style={styles.methodName}>Tarot</Text><Text style={styles.methodDescription}>Choose a spread, then draw or enter your own cards.</Text></View><MaterialIcons name={method === "tarot" ? "radio-button-checked" : "radio-button-unchecked"} size={22} color={method === "tarot" ? "#C6A86A" : "#858A99"} /></Pressable><Pressable onPress={() => { setMethod("iching"); haptic.select(); }} style={({ pressed }) => [styles.methodCard, method === "iching" && styles.methodSelected, pressed && styles.pressed]}><View style={[styles.methodIcon, { backgroundColor: "#7D9077" }]}><MaterialIcons name="spa" size={23} color="#101321" /></View><View style={styles.methodCopy}><Text style={styles.methodName}>I Ching</Text><Text style={styles.methodDescription}>A present address and the direction of change.</Text></View><MaterialIcons name={method === "iching" ? "radio-button-checked" : "radio-button-unchecked"} size={22} color={method === "iching" ? "#7D9077" : "#858A99"} /></Pressable><Pressable onPress={() => { setMethod("lunar"); haptic.select(); }} style={({ pressed }) => [styles.methodCard, method === "lunar" && styles.methodSelected, pressed && styles.pressed]}><View style={[styles.methodIcon, { backgroundColor: "#9B82C8" }]}><MaterialIcons name="nights-stay" size={23} color="#101321" /></View><View style={styles.methodCopy}><Text style={styles.methodName}>Lunar Mansion Mode</Text><Text style={styles.methodDescription}>36 cards (2–10). Each spans a 10° decan with its ruler, Nakshatra and Arabic Manzil layers.</Text></View><MaterialIcons name={method === "lunar" ? "radio-button-checked" : "radio-button-unchecked"} size={22} color={method === "lunar" ? "#9B82C8" : "#858A99"} /></Pressable><View style={styles.flowSpacer} /><PrimaryButton label="Continue" onPress={() => method === "iching" ? void beginIChing() : go("spread")} /></ScrollView></ScreenContainer>;
+    return <ScreenContainer className="p-5" containerClassName="bg-[#101321]"><ProgressHeader step="02 / LANGUAGE" onBack={() => go("intention")} /><ScrollView contentContainerStyle={styles.flowContent} showsVerticalScrollIndicator={false}><Text style={styles.flowTitle}>Choose the language of this reading.</Text><Text style={styles.flowCopy}>Traditional Tarot, Lunar Mansion decan readings, or I Ching.</Text><Pressable onPress={() => { setMethod("tarot"); haptic.select(); }} style={({ pressed }) => [styles.methodCard, method === "tarot" && styles.methodSelected, pressed && styles.pressed]}><View style={[styles.methodIcon, { backgroundColor: "#C6A86A" }]}><MaterialIcons name="auto-awesome" size={23} color="#101321" /></View><View style={styles.methodCopy}><Text style={styles.methodName}>Tarot</Text><Text style={styles.methodDescription}>Choose a spread, then draw or enter your own cards.</Text></View><MaterialIcons name={method === "tarot" ? "radio-button-checked" : "radio-button-unchecked"} size={22} color={method === "tarot" ? "#C6A86A" : "#858A99"} /></Pressable><Pressable onPress={() => { setMethod("iching"); haptic.select(); }} style={({ pressed }) => [styles.methodCard, method === "iching" && styles.methodSelected, pressed && styles.pressed]}><View style={[styles.methodIcon, { backgroundColor: "#7D9077" }]}><MaterialIcons name="spa" size={23} color="#101321" /></View><View style={styles.methodCopy}><Text style={styles.methodName}>I Ching</Text><Text style={styles.methodDescription}>A present address and the direction of change.</Text></View><MaterialIcons name={method === "iching" ? "radio-button-checked" : "radio-button-unchecked"} size={22} color={method === "iching" ? "#7D9077" : "#858A99"} /></Pressable><Pressable onPress={() => { setMethod("lunar"); haptic.select(); }} style={({ pressed }) => [styles.methodCard, method === "lunar" && styles.methodSelected, pressed && styles.pressed]}><View style={[styles.methodIcon, { backgroundColor: "#9B82C8" }]}><MaterialIcons name="nights-stay" size={23} color="#101321" /></View><View style={styles.methodCopy}><Text style={styles.methodName}>Lunar Mansion Mode</Text><Text style={styles.methodDescription}>36 cards (2–10). Each spans a 10° decan with its ruler, Nakshatra and Arabic Manzil layers.</Text></View><MaterialIcons name={method === "lunar" ? "radio-button-checked" : "radio-button-unchecked"} size={22} color={method === "lunar" ? "#9B82C8" : "#858A99"} /></Pressable><View style={styles.flowSpacer} /><PrimaryButton label="Continue" onPress={() => go("spread")} /></ScrollView></ScreenContainer>;
   }
 
   if (stage === "spread") {
-    return <ScreenContainer containerClassName="bg-[#101321]"><FlatList data={TAROT_SPREADS} keyExtractor={(item) => item.id} contentContainerStyle={styles.flatContent} ListHeaderComponent={<><View style={styles.flowHeader}><BackButton onPress={() => go("method")} /><Text style={styles.step}>03 / SPREAD</Text></View><Text style={styles.flowTitle}>How much of the matter needs to be seen?</Text><Text style={styles.flowCopy}>Choose the shape that fits the question. You can draw here or enter cards from your own deck. Lunar Mansion Mode uses only the 36 numbered Minor Arcana cards.</Text></>} renderItem={({ item }) => <Pressable onPress={() => { setSpread(item); haptic.select(); go("draw-method"); }} style={({ pressed }) => [styles.spreadCard, pressed && styles.pressed]}><View style={[styles.spreadNumber, { backgroundColor: item.accent === "moss" ? "#7D9077" : item.accent === "clay" ? "#C98072" : item.accent === "ink" ? "#596174" : "#C6A86A" }]}><Text style={styles.spreadNumberText}>{item.positions.length}</Text></View><View style={styles.spreadCopy}><Text style={styles.spreadName}>{item.name}</Text><Text style={styles.spreadDescription}>{item.description}</Text><Text style={styles.spreadPositions}>{item.positions.join(" · ")}</Text></View><MaterialIcons name="chevron-right" size={22} color="#9FA5B4" /></Pressable>} /></ScreenContainer>;
+    const availableSpreads = method === "iching" ? ICHING_SPREADS : TAROT_SPREADS;
+    return <ScreenContainer containerClassName="bg-[#101321]"><FlatList data={availableSpreads} keyExtractor={(item) => item.id} contentContainerStyle={styles.flatContent} ListHeaderComponent={<><View style={styles.flowHeader}><BackButton onPress={() => go("method")} /><Text style={styles.step}>03 / SPREAD</Text></View><Text style={styles.flowTitle}>How much of the matter needs to be seen?</Text><Text style={styles.flowCopy}>{method === "iching" ? "Choose one complete I Ching consultation or a multi-position reading. Each position receives its own six-line cast. You do not need to enter a question." : "Choose the shape that fits the question. You can draw here or enter cards from your own deck. Lunar Mansion Mode uses only the 36 numbered Minor Arcana cards."}</Text></>} renderItem={({ item }) => <Pressable onPress={() => { setSpread(item); haptic.select(); go("draw-method"); }} style={({ pressed }) => [styles.spreadCard, pressed && styles.pressed]}><View style={[styles.spreadNumber, { backgroundColor: item.accent === "moss" ? "#7D9077" : item.accent === "clay" ? "#C98072" : item.accent === "ink" ? "#596174" : "#C6A86A" }]}><Text style={styles.spreadNumberText}>{item.positions.length}</Text></View><View style={styles.spreadCopy}><Text style={styles.spreadName}>{item.name}</Text><Text style={styles.spreadDescription}>{item.description}</Text><Text style={styles.spreadPositions}>{item.positions.join(" · ")}</Text></View><MaterialIcons name="chevron-right" size={22} color="#9FA5B4" /></Pressable>} ListFooterComponent={<Pressable onPress={() => go("custom-spread")} style={({ pressed }) => [styles.spreadCard, pressed && styles.pressed]}><MaterialIcons name="add-circle-outline" size={25} color="#C6A86A" /><View style={styles.spreadCopy}><Text style={styles.spreadName}>Build a custom spread</Text><Text style={styles.spreadDescription}>Design and edit 2–10 distinct positions for this divination.</Text></View><MaterialIcons name="chevron-right" size={22} color="#9FA5B4" /></Pressable>} /></ScreenContainer>;
+  }
+
+  if (stage === "custom-spread") {
+    const positionsCount = customSpreadPositions.split("\n").map((position) => position.trim()).filter(Boolean).length;
+    return <ScreenContainer className="p-5" containerClassName="bg-[#101321]"><ProgressHeader step="CUSTOM SPREAD" onBack={() => go("spread")} /><ScrollView contentContainerStyle={styles.flowContent} keyboardShouldPersistTaps="handled"><Text style={styles.flowTitle}>Build the spread around the matter.</Text><Text style={styles.flowCopy}>A question helps shape the positions, but it is not required. Without one, Numinous can design an open reading. Edit, reorder, add, or remove positions before casting.</Text><Text style={styles.quickLabel}>QUESTION OR INTENTION · OPTIONAL</Text><Text style={styles.spreadDescription}>{intention.trim() || "Open consultation: no question supplied."}</Text><PrimaryButton label={spreadDesigner.isPending ? "Designing…" : "Design positions"} icon="auto-awesome" disabled={spreadDesigner.isPending} onPress={() => void designCustomSpread()} /><Text style={styles.quickLabel}>SPREAD NAME</Text><TextInput value={customSpreadName} onChangeText={setCustomSpreadName} maxLength={60} placeholder="Name your spread" placeholderTextColor="#858A99" style={styles.searchInput} /><Text style={styles.quickLabel}>POSITIONS · ONE DISTINCT QUESTION PER LINE</Text><TextInput value={customSpreadPositions} onChangeText={setCustomSpreadPositions} multiline textAlignVertical="top" placeholder={"The present condition\nWhat is shaping it beneath the surface?\nWhere is the pattern leading?"} placeholderTextColor="#858A99" style={[styles.textInput, { minHeight: 210, marginTop: 0 }]} /><Text style={styles.spreadDescription}>{positionsCount} of 10 positions. Use 2–10 distinct positions.</Text>{spreadDesigner.error && <Text style={{ color: "#E7A49A", fontSize: 12, lineHeight: 18 }}>{spreadDesigner.error.message}</Text>}<View style={styles.flowSpacer} /><PrimaryButton label="Use this custom spread" disabled={!customSpreadName.trim() || positionsCount < 2 || positionsCount > 10} onPress={saveCustomSpread} /></ScrollView></ScreenContainer>;
   }
 
   if (stage === "draw-method") {
-    return <ScreenContainer className="p-5" containerClassName="bg-[#101321]"><ProgressHeader step="04 / CARDS" onBack={() => go("spread")} /><ScrollView contentContainerStyle={styles.flowContent} showsVerticalScrollIndicator={false}><Text style={styles.flowTitle}>{spread.name}</Text><Text style={styles.flowCopy}>{spread.positions.length} positions: {spread.positions.join(" · ")}</Text><Pressable onPress={() => { setDrawMethod("app"); haptic.select(); }} style={({ pressed }) => [styles.methodCard, drawMethod === "app" && styles.methodSelected, pressed && styles.pressed]}><View style={[styles.methodIcon, { backgroundColor: "#C6A86A" }]}><MaterialIcons name="shuffle" size={23} color="#101321" /></View><View style={styles.methodCopy}><Text style={styles.methodName}>Draw in Numinous Path</Text><Text style={styles.methodDescription}>Let the app select each card for this spread.</Text></View><MaterialIcons name={drawMethod === "app" ? "radio-button-checked" : "radio-button-unchecked"} size={22} color={drawMethod === "app" ? "#C6A86A" : "#858A99"} /></Pressable><Pressable onPress={() => { setDrawMethod("physical"); haptic.select(); }} style={({ pressed }) => [styles.methodCard, drawMethod === "physical" && styles.methodSelected, pressed && styles.pressed]}><View style={[styles.methodIcon, { backgroundColor: "#7D9077" }]}><MaterialIcons name="style" size={23} color="#101321" /></View><View style={styles.methodCopy}><Text style={styles.methodName}>I have my own cards</Text><Text style={styles.methodDescription}>Choose what you pulled from your physical deck, including reversals.</Text></View><MaterialIcons name={drawMethod === "physical" ? "radio-button-checked" : "radio-button-unchecked"} size={22} color={drawMethod === "physical" ? "#7D9077" : "#858A99"} /></Pressable><View style={styles.flowSpacer} /><PrimaryButton label={drawMethod === "app" ? "Draw the spread" : "Enter my cards"} onPress={() => { if (drawMethod === "app") drawInApp(); else { setManualCards([]); setManualIndex(0); go("manual"); } }} icon={drawMethod === "app" ? "shuffle" : "style"} /></ScrollView></ScreenContainer>;
+    const isIChing = method === "iching";
+    return <ScreenContainer className="p-5" containerClassName="bg-[#101321]"><ProgressHeader step="04 / CAST" onBack={() => go("spread")} /><ScrollView contentContainerStyle={styles.flowContent} showsVerticalScrollIndicator={false}><Text style={styles.flowTitle}>{spread.name}</Text><Text style={styles.flowCopy}>{spread.positions.length} {spread.positions.length === 1 ? "position" : "positions"}: {spread.positions.join(" · ")}</Text><Pressable onPress={() => { setDrawMethod("app"); haptic.select(); }} style={({ pressed }) => [styles.methodCard, drawMethod === "app" && styles.methodSelected, pressed && styles.pressed]}><View style={[styles.methodIcon, { backgroundColor: isIChing ? "#7D9077" : "#C6A86A" }]}><MaterialIcons name={isIChing ? "spa" : "shuffle"} size={23} color="#101321" /></View><View style={styles.methodCopy}><Text style={styles.methodName}>{isIChing ? "Cast the I Ching" : "Draw in Numinous Path"}</Text><Text style={styles.methodDescription}>{isIChing ? "Each position receives a fresh six-line, three-coin cast, including its changing lines and resulting hexagram." : "Let the app select each card for this spread."}</Text></View><MaterialIcons name={drawMethod === "app" ? "radio-button-checked" : "radio-button-unchecked"} size={22} color={drawMethod === "app" ? "#C6A86A" : "#858A99"} /></Pressable>{!isIChing && <Pressable onPress={() => { setDrawMethod("physical"); haptic.select(); }} style={({ pressed }) => [styles.methodCard, drawMethod === "physical" && styles.methodSelected, pressed && styles.pressed]}><View style={[styles.methodIcon, { backgroundColor: "#7D9077" }]}><MaterialIcons name="style" size={23} color="#101321" /></View><View style={styles.methodCopy}><Text style={styles.methodName}>I have my own cards</Text><Text style={styles.methodDescription}>Choose what you pulled from your physical deck, including reversals.</Text></View><MaterialIcons name={drawMethod === "physical" ? "radio-button-checked" : "radio-button-unchecked"} size={22} color={drawMethod === "physical" ? "#7D9077" : "#858A99"} /></Pressable>}<View style={styles.flowSpacer} /><PrimaryButton label={isIChing ? "Cast and interpret" : drawMethod === "app" ? "Draw the spread" : "Enter my cards"} onPress={() => { if (isIChing || drawMethod === "app") drawInApp(); else { setManualCards([]); setManualIndex(0); go("manual"); } }} icon={isIChing || drawMethod === "app" ? "shuffle" : "style"} /></ScrollView></ScreenContainer>;
   }
 
   if (stage === "manual") {
@@ -173,7 +216,7 @@ export default function PathScreen() {
   }
 
   if (stage === "reading") {
-    return <ScreenContainer className="p-5" containerClassName="bg-[#101321]"><ProgressHeader step="YOUR READING" onBack={() => void beginAgain()} /><ScrollView contentContainerStyle={styles.readingContent} showsVerticalScrollIndicator={false}>{isGenerating ? <View style={styles.loadingReading}><ActivityIndicator color="#C6A86A" size="large" /><Text style={styles.loadingTitle}>The companion is reading the whole spread.</Text><Text style={styles.loadingCopy}>It is bringing the meaning of the whole spread together before speaking.</Text></View> : reading ? <><View style={styles.readingSpreadHeader}><Text style={styles.symbolMethod}>{reading.spreadName.toUpperCase()}</Text><Text style={styles.readingCount}>{reading.cards.length} {reading.cards.length === 1 ? "CARD" : "CARDS"}</Text></View><View style={styles.cardStack}>{reading.cards.map((card) => <View key={`${card.position}-${card.card}`} style={styles.readingCard}><Text style={styles.positionName}>{card.position}</Text><Text style={styles.cardName}>{card.card}{card.reversed ? " · Reversed" : ""}</Text>{reading.method === "lunar" && (() => { const m = getLunarMansionCard(card.card); return m ? <View style={{ marginTop: 8, gap: 4 }}><Text style={{ color: "#C6A86A", fontSize: 12 }}>{m.sign} · Decan {m.decan} · {m.longitudeStart}°–{m.longitudeEnd}° · {m.element}</Text><Text style={{ color: "#B4B6CA", fontSize: 12 }}>Sign ruler: {m.signRuler} · Elemental family ruler: {m.planetaryRuler} ({m.familySign})</Text><Text style={{ color: "#A3B5A8", fontSize: 12 }}>Nakshatra: {m.nakshatras.map(n => `${n.name} ${n.sharePercent}%`).join(" · ")}</Text><Text style={{ color: "#B7ADC8", fontSize: 12 }}>Manzil: {m.manazil.map(n => `${n.name} ${n.sharePercent}%`).join(" · ")}</Text></View> : null; })()}</View>)}</View><View style={styles.audioRow}><Pressable onPress={() => void listen()} style={({ pressed }) => [styles.listenButton, pressed && styles.pressed]}><MaterialIcons name={isSpeaking ? "stop" : "volume-up"} size={20} color="#101321" /><Text style={styles.listenText}>{isSpeaking ? "Stop listening" : "Listen"}</Text></Pressable><Text style={styles.audioHint}>Uses your device voice</Text></View>{aiUnavailable && (reading.method === "tarot" || reading.method === "lunar" || reading.method === "iching") && <View style={{ marginTop: 18, padding: 14, borderRadius: 12, backgroundColor: "#272230", borderColor: "#725B36", borderWidth: 1 }}><Text style={{ color: "#F2DDAE", fontWeight: "700", marginBottom: 7 }}>AI unavailable — showing your card-based reading</Text><Text style={{ color: "#C9C4BD", lineHeight: 20, marginBottom: 12 }}>This is a saved symbolic reading, not a Groq response. Your spread is saved. You can retry the AI without drawing again.</Text><Pressable disabled={isGenerating} onPress={() => void completeReading(reading, reading.initialReading)} style={{ paddingVertical: 10, borderRadius: 8, backgroundColor: "#C6A86A", alignItems: "center" }}><Text style={{ color: "#101321", fontWeight: "800" }}>Retry with Groq AI</Text></Pressable></View>}<Text style={styles.readingKicker}>AN ADDRESS FOR THIS MOMENT</Text><Text style={styles.reflection}>{reading.initialReading}</Text><Pressable onPress={() => router.push("/(tabs)/companion")} style={({ pressed }) => [styles.companionButton, pressed && styles.pressed]}><View style={styles.companionIcon}><MaterialIcons name="chat-bubble" size={20} color="#C6A86A" /></View><View style={styles.companionCopy}><Text style={styles.companionTitle}>Continue with the companion</Text><Text style={styles.companionSub}>Ask about a card, a position, or what the spread is asking of you.</Text></View><MaterialIcons name="chevron-right" size={22} color="#AEB3C0" /></Pressable><PrimaryButton label="Begin another reading" onPress={() => void beginAgain()} icon="refresh" muted /></> : null}</ScrollView></ScreenContainer>;
+    return <ScreenContainer className="p-5" containerClassName="bg-[#101321]"><ProgressHeader step="YOUR READING" onBack={() => void beginAgain()} /><ScrollView contentContainerStyle={styles.readingContent} showsVerticalScrollIndicator={false}>{isGenerating ? <View style={styles.loadingReading}><ActivityIndicator color="#C6A86A" size="large" /><Text style={styles.loadingTitle}>The companion is reading the whole spread.</Text><Text style={styles.loadingCopy}>It is bringing the meaning of the whole spread together before speaking.</Text></View> : reading ? <><View style={styles.readingSpreadHeader}><Text style={styles.symbolMethod}>{reading.spreadName.toUpperCase()}</Text><Text style={styles.readingCount}>{reading.cards.length} {reading.method === "iching" ? (reading.cards.length === 1 ? "CAST" : "CASTS") : reading.cards.length === 1 ? "CARD" : "CARDS"}</Text></View><View style={styles.cardStack}>{reading.cards.map((card) => <View key={`${card.position}-${card.card}`} style={styles.readingCard}><Text style={styles.positionName}>{card.position}</Text><Text style={styles.cardName}>{reading.method === "iching" ? card.card.split("\n")[0] : card.card}{card.reversed ? " · Reversed" : ""}</Text>{reading.method === "iching" ? <Text style={styles.spreadDescription}>{card.card.split("\n").slice(1).join(" · ")}</Text> : null}{reading.method === "lunar" && (() => { const m = getLunarMansionCard(card.card); return m ? <View style={{ marginTop: 8, gap: 4 }}><Text style={{ color: "#C6A86A", fontSize: 12 }}>{m.sign} · Decan {m.decan} · {m.longitudeStart}°–{m.longitudeEnd}° · {m.element}</Text><Text style={{ color: "#B4B6CA", fontSize: 12 }}>Sign ruler: {m.signRuler} · Elemental family ruler: {m.planetaryRuler} ({m.familySign})</Text><Text style={{ color: "#A3B5A8", fontSize: 12 }}>Nakshatra: {m.nakshatras.map(n => `${n.name} ${n.sharePercent}%`).join(" · ")}</Text><Text style={{ color: "#B7ADC8", fontSize: 12 }}>Manzil: {m.manazil.map(n => `${n.name} ${n.sharePercent}%`).join(" · ")}</Text></View> : null; })()}</View>)}</View><View style={styles.audioRow}><Pressable onPress={() => void listen()} style={({ pressed }) => [styles.listenButton, pressed && styles.pressed]}><MaterialIcons name={isSpeaking ? "stop" : "volume-up"} size={20} color="#101321" /><Text style={styles.listenText}>{isSpeaking ? "Stop listening" : "Listen"}</Text></Pressable><Text style={styles.audioHint}>Uses your device voice</Text></View>{aiUnavailable && (reading.method === "tarot" || reading.method === "lunar" || reading.method === "iching") && <View style={{ marginTop: 18, padding: 14, borderRadius: 12, backgroundColor: "#272230", borderColor: "#725B36", borderWidth: 1 }}><Text style={{ color: "#F2DDAE", fontWeight: "700", marginBottom: 7 }}>AI unavailable — showing the saved divination</Text><Text style={{ color: "#C9C4BD", lineHeight: 20, marginBottom: 12 }}>This is a saved symbolic reading, not a Groq response. Your spread is saved. You can retry the AI without drawing again.</Text><Pressable disabled={isGenerating} onPress={() => void completeReading(reading, reading.initialReading)} style={{ paddingVertical: 10, borderRadius: 8, backgroundColor: "#C6A86A", alignItems: "center" }}><Text style={{ color: "#101321", fontWeight: "800" }}>Retry with Groq AI</Text></Pressable></View>}<Text style={styles.readingKicker}>AN ADDRESS FOR THIS MOMENT</Text><Text style={styles.reflection}>{reading.initialReading}</Text><Pressable onPress={() => router.push("/(tabs)/companion")} style={({ pressed }) => [styles.companionButton, pressed && styles.pressed]}><View style={styles.companionIcon}><MaterialIcons name="chat-bubble" size={20} color="#C6A86A" /></View><View style={styles.companionCopy}><Text style={styles.companionTitle}>Continue with the companion</Text><Text style={styles.companionSub}>Ask about a card, a position, or what the spread is asking of you.</Text></View><MaterialIcons name="chevron-right" size={22} color="#AEB3C0" /></Pressable><PrimaryButton label="Begin another reading" onPress={() => void beginAgain()} icon="refresh" muted /></> : null}</ScrollView></ScreenContainer>;
   }
 
   return <ScreenContainer className="p-5" containerClassName="bg-[#101321]"><ScrollView contentContainerStyle={styles.homeContent} showsVerticalScrollIndicator={false}><View style={styles.homeTopline}><Text style={styles.brand}>NUMINOUS PATH</Text><View style={styles.privatePill}><MaterialIcons name="lock-outline" size={13} color="#C6A86A" /><Text style={styles.privatePillText}>PRIVATE</Text></View></View><View style={styles.homeHero}><View style={styles.homeMark}><View style={styles.markGlow} /><MaterialIcons name="nightlight-round" size={42} color="#F5F0E6" /></View><Text style={styles.homeTitle}>Make room for what is asking to be heard.</Text><Text style={styles.homeSubtitle}>Choose a spread, draw here or enter your own cards, then keep the conversation open.</Text></View><View style={styles.homeNote}><MaterialIcons name="info-outline" size={19} color="#7D9077" /><Text style={styles.homeNoteText}>A reading offers reflection, not a verdict. Your life remains your own.</Text></View><View style={styles.homeSpacer} /><PrimaryButton label="Begin a reading" onPress={() => go("intention")} /><Text style={styles.homeFooter}>TAROT · LUNAR MANSIONS · I CHING · COMPANION</Text></ScrollView></ScreenContainer>;
