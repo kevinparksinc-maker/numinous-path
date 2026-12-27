@@ -40,6 +40,16 @@ describe("companion prompt", () => {
     expect(prompt).toContain("Should I make a large investment?");
   });
 
+  it("locks the interpretation to the original question subject, including for another person", () => {
+    const prompt = buildCompanionPrompt({ ...tarotReading, intention: "What is happening in her life right now?" });
+
+    expect(prompt).toContain("FIXED QUESTION SUBJECT");
+    expect(prompt).toContain("If the reader asks about another person, interpret the spread from that person's perspective");
+    expect(prompt).toContain("FIXED SUBJECT FOR THIS READING");
+    expect(prompt).toContain("do not turn the reading back toward the querent merely because a later message is rephrased");
+    expect(prompt).toContain("What is happening in her life right now?");
+  });
+
   it("keeps broad or unstated questions open instead of inventing circumstances", () => {
     const prompt = buildCompanionPrompt({ ...tarotReading, intention: "" });
 
