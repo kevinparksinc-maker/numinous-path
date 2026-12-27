@@ -24,6 +24,16 @@ export function buildSpreadSynthesisContext(reading: ActiveReading): string {
     return lines.join("\n");
   }
 
+  if (reading.method === "angelic") {
+    const angelEntries = cards.map((entry) => ({ entry, angel: findAngelCard(entry.card) }));
+    lines.push("- This is Angelic Wisdom; do not apply Tarot suit, rank, or Major Arcana statistics.");
+    lines.push("- Numbered Shem angels present: " + angelEntries.filter((item) => item.angel && "number" in item.angel).map((item) => item.angel!.name).join(", "));
+    lines.push("- Supplementary archangel cards present: " + angelEntries.filter((item) => item.angel && !("number" in item.angel)).map((item) => item.angel!.name).join(", "));
+    lines.push("- Traditional choir groups represented: " + [...new Set(angelEntries.flatMap((item) => item.angel && "group" in item.angel ? [item.angel.group] : []))].join(", "));
+    lines.push("- Treat these as structural observations, not predetermined meanings. Interpret each angel's identity in its actual position and question.");
+    return lines.join("\\n");
+  }
+
   const parsed = cards.map((card) => ({ card, arcana: parseMinorArcana(card.card) }));
   const suitCounts = new Map<string, number>();
   const rankCounts = new Map<string, number>();
