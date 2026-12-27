@@ -35,6 +35,21 @@ describe("companion prompt", () => {
     expect(prompt).toContain("the direct message of every selected symbol must be unmistakable");
   });
 
+  it("requires precise, narrowed interpretations instead of generic or evasive readings", () => {
+    const prompt = buildCompanionPrompt(tarotReading);
+
+    expect(prompt).toContain("PRECISION, SPECIFICITY AND INTERPRETIVE RESPONSIBILITY");
+    expect(prompt).toContain("NARROW THE FIELD — DO NOT HIDE BEHIND GENERALITIES");
+    expect(prompt).toContain("Three of Pentacles points toward cooperation, coordinated skills");
+    expect(prompt).toContain("Three of Cups points toward friendship, social connection");
+    expect(prompt).toContain("Three of Swords points toward emotional pain");
+    expect(prompt).toContain("Do not stop at the element or suit.");
+    expect(prompt).toContain("Do not list every possible dictionary meaning");
+    expect(prompt).toContain("Be willing to make a clear best-supported interpretation.");
+    expect(prompt).toContain("The reader is free to decide whether the interpretation resonates");
+    expect(prompt).toContain("PRECISION IS REQUIRED IN EVERY FOLLOW-UP");
+  });
+
   it("passes actual cards, positions, and computed spread evidence", () => {
     const prompt = buildCompanionPrompt(tarotReading);
 
