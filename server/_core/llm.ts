@@ -444,7 +444,9 @@ async function invokeProvider(
   }
 
   const result = (await response.json()) as InvokeResult;
-  if (!responseText(result)) throw new Error(`${provider.name.toUpperCase()}_EMPTY_RESPONSE`);
+  if (!responseText(result) && !result.choices?.[0]?.message?.tool_calls?.length) {
+    throw new Error(`${provider.name.toUpperCase()}_EMPTY_RESPONSE`);
+  }
   return result;
 }
 
