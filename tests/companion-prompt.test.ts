@@ -27,6 +27,12 @@ describe("companion prompt", () => {
     expect(prompt).toContain("Bring the spread's strongest themes, relationships, tensions, resources and direction into one coherent message");
     expect(prompt).toContain("Deliver the reading as a natural, continuous message in clear contemporary language");
     expect(prompt).toContain("Do not write like a project report");
+    expect(prompt).toContain("THE MESSAGE OF EVERY SYMBOL");
+    expect(prompt).toContain("Its direct message: the central statement");
+    expect(prompt).toContain("BIBLICAL WISDOM AND SACRED DIMENSION");
+    expect(prompt).toContain("DIVINE PRINCIPLES AND SPIRITUAL SEASONS");
+    expect(prompt).toContain("Kabbalah a meaningful interpretive presence across Tarot, Lunar Mansion/Nakshatra layers, and I Ching");
+    expect(prompt).toContain("the direct message of every selected symbol must be unmistakable");
   });
 
   it("passes actual cards, positions, and computed spread evidence", () => {
