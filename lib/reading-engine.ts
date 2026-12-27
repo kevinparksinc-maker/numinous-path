@@ -1,4 +1,5 @@
 import { castIChingReading } from "./iching";
+import { angelCardContext, drawAngelCards } from "../shared/angelic-wisdom";
 
 export type ReadingMethod = "tarot" | "iching" | "lunar" | "angelic";
 
@@ -154,6 +155,21 @@ export function createReading(method: ReadingMethod, intention: string): Reading
       reflection: composeTarot(card, intention, reversed, discernment),
       discernment,
       accent: card.accent ?? "gold",
+    };
+  }
+
+  if (method === "angelic") {
+    const angel = drawAngelCards(1, true)[0];
+    return {
+      id: `${createdAt}-${Math.random().toString(36).slice(2, 8)}`,
+      createdAt,
+      method,
+      intention: intention.trim(),
+      symbol: angel,
+      subtitle: "An angelic symbol for the matter before you",
+      reflection: `The selected angel is ${angel}. ${angelCardContext(angel)} This is a symbolic selection; its full contextual interpretation belongs to the Angelic Wisdom reading and Companion.`,
+      discernment,
+      accent: "moss",
     };
   }
 
