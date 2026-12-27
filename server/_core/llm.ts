@@ -357,10 +357,27 @@ async function invokeGroq(params: InvokeParams): Promise<InvokeResult> {
     clearTimeout(timer);
   }
   if (!response.ok) {
-    // Do not expose upstream response bodies or accidental user reading data.
-    if (response.status === 429) throw new Error("GROQ_RATE_LIMITED: Try again after the provider limit resets.");
-    if (response.status === 401 || response.status === 403) throw new Error("GROQ_AUTH_FAILED: Verify GROQ_API_KEY in Render.");
-    throw new Error(`GROQ_REQUEST_FAILED: HTTP ${response.status}.`);
+    // Read only the provider's machine-readable error code. Never log or expose
+    // the response body, which may contain request-related details.
+    let providerCode = "unknown";
+    try {
+      const errorBody = (await response.json()) as {
+        error?: { code?: unknown; type?: unknown };
+      };
+      const candidate = errorBody.error?.code ?? errorBody.error?.type;
+      if (typeof candidate === "string" && /^[a-zA-Z0-9_.-]{1,100}$/.test(candidate)) {
+        providerCode = candidate;
+      }
+    } catch {
+      // Some upstream failures return an empty or non-JSON body.
+    }
+    console.error("[Groq] HTTP request failed", {
+      status: response.status,
+      errorCode: providerCode,
+    });
+    if (response.status === 429) throw new Error(`GROQ_RATE_LIMITED: status=${response.status} code=${providerCode}`);
+    if (response.status === 401 || response.status === 403) throw new Error(`GROQ_AUTH_FAILED: status=${response.status} code=${providerCode}`);
+    throw new Error(`GROQ_REQUEST_FAILED: status=${response.status} code=${providerCode}`);
   }
   const result = (await response.json()) as InvokeResult;
   const answer = result.choices?.[0]?.message?.content;

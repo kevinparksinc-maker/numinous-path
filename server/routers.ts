@@ -115,10 +115,10 @@ export const appRouter = router({
         try {
           const response = await invokeLLM({
             model: process.env.GROQ_API_KEY ? (process.env.GROQ_MODEL || "openai/gpt-oss-120b") : "claude-sonnet-4-6",
-            maxTokens: 4000,
+            maxTokens: input.messages.length === 1 ? 4000 : 1500,
             messages: [
               { role: "system", content: buildCompanionPrompt(input.reading) },
-              ...input.messages.slice(-12).map(message => ({ ...message, content: message.content.slice(0, 3000) })),
+              ...input.messages.slice(-4).map(message => ({ ...message, content: message.content.slice(0, 1500) })),
             ],
           });
           const content = response.choices[0]?.message?.content;
@@ -135,7 +135,12 @@ export const appRouter = router({
             detail.includes("GROQ_TIMEOUT") ? "AI_TIMEOUT" :
             detail.includes("GROQ_EMPTY_RESPONSE") ? "AI_EMPTY_RESPONSE" :
             "AI_PROVIDER_ERROR";
-          console.warn("[Companion] AI provider failure:", code);
+          const providerDiagnostic = detail.match(/status=(\\d{3}) code=([a-zA-Z0-9_.-]{1,100})/);
+          console.warn("[Companion] AI provider failure:", {
+            code,
+            httpStatus: providerDiagnostic ? Number(providerDiagnostic[1]) : undefined,
+            providerErrorCode: providerDiagnostic?.[2],
+          });
           const userMessages: Record<string,string> = {
             AI_NOT_CONFIGURED: "AI_NOT_CONFIGURED: Numinous Path needs GROQ_API_KEY in Render environment settings.",
             AI_AUTH_FAILED: "AI_AUTH_FAILED: The Groq API key was rejected. Check the key in Render.",
