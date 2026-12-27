@@ -324,7 +324,7 @@ async function invokeGroq(params: InvokeParams): Promise<InvokeResult> {
   const payload: Record<string, unknown> = {
     model: ENV.groqModel,
     messages: params.messages.map(normalizeMessage),
-    max_tokens: Math.min(params.max_tokens ?? params.maxTokens ?? 850, 4096),
+    max_completion_tokens: Math.min(params.max_tokens ?? params.maxTokens ?? 850, 4096),
     stream: false,
   };
   if (params.tools?.length) {
