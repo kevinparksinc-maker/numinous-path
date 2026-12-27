@@ -317,19 +317,79 @@ const fetchWithBackoff = async (url: string, init: FetchInit): Promise<Response>
     : new Error("LLM request failed after exhausting retries");
 };
 
-// Numinous Path's AI companion uses Groq through the server only.
-// No browser code should ever receive GROQ_API_KEY.
-async function invokeGroq(params: InvokeParams): Promise<InvokeResult> {
-  if (!ENV.groqApiKey) throw new Error("GROQ_NOT_CONFIGURED: Set GROQ_API_KEY in Render.");
+type ProviderName = "gemini" | "groq1" | "groq2" | "openrouter";
+
+type ProviderConfig = {
+  name: ProviderName;
+  key: string;
+  model: string;
+  url: string;
+  tokenParameter?: "max_tokens" | "max_completion_tokens";
+};
+
+const providerChain = (): ProviderConfig[] => {
+  const configured: ProviderConfig[] = [
+    {
+      name: "gemini",
+      key: ENV.geminiApiKey,
+      model: ENV.geminiModel,
+      url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+      tokenParameter: "max_tokens",
+    },
+    {
+      name: "groq1",
+      key: ENV.groqApiKey,
+      model: ENV.groqModel,
+      url: "https://api.groq.com/openai/v1/chat/completions",
+      tokenParameter: ENV.groqModel.toLowerCase().includes("gpt-oss")
+        ? "max_completion_tokens"
+        : "max_tokens",
+    },
+    {
+      name: "groq2",
+      key: ENV.groqApiKey2,
+      model: ENV.groqModel2,
+      url: "https://api.groq.com/openai/v1/chat/completions",
+      tokenParameter: ENV.groqModel2.toLowerCase().includes("gpt-oss")
+        ? "max_completion_tokens"
+        : "max_tokens",
+    },
+    {
+      name: "openrouter",
+      key: ENV.openRouterApiKey,
+      model: ENV.openRouterModel,
+      url: "https://openrouter.ai/api/v1/chat/completions",
+      tokenParameter: "max_tokens",
+    },
+  ];
+  return configured.filter((provider) => Boolean(provider.key));
+};
+
+const responseText = (result: InvokeResult): string => {
+  const content = result.choices?.[0]?.message?.content;
+  if (typeof content === "string") return content.trim();
+  if (Array.isArray(content)) {
+    return content
+      .filter((part): part is TextContent => part?.type === "text")
+      .map((part) => part.text)
+      .join("\n")
+      .trim();
+  }
+  return "";
+};
+
+async function invokeProvider(
+  provider: ProviderConfig,
+  params: InvokeParams,
+): Promise<InvokeResult> {
   const payload: Record<string, unknown> = {
-    model: ENV.groqModel,
+    model: provider.model,
     messages: params.messages.map(normalizeMessage),
     stream: false,
   };
-  const tokenLimit = Math.min(params.max_tokens ?? params.maxTokens ?? 850, 4096);
-  // Groq gpt-oss models use max_completion_tokens; match the successful startup probe.
-  if (ENV.groqModel.toLowerCase().includes("gpt-oss")) payload.max_completion_tokens = tokenLimit;
-  else payload.max_tokens = tokenLimit;
+  const tokenLimit = Math.min(params.max_tokens ?? params.maxTokens ?? 850, 8192);
+  payload[provider.tokenParameter ?? "max_tokens"] = tokenLimit;
+
   if (params.tools?.length) {
     payload.tools = params.tools;
     const choice = normalizeToolChoice(params.toolChoice ?? params.tool_choice, params.tools);
@@ -338,163 +398,84 @@ async function invokeGroq(params: InvokeParams): Promise<InvokeResult> {
   const format = normalizeResponseFormat(params);
   if (format) payload.response_format = format;
 
-  // Limit request time and never retry a rate limit automatically: the free tier
-  // should not be hammered by queued retries.
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 60_000);
   let response: Response;
   try {
-    response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    response = await fetch(provider.url, {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        authorization: `Bearer ${ENV.groqApiKey}`,
-      },
-      body: JSON.stringify(payload),
-      signal: controller.signal,
-    });
-  } catch (error) {
-    if (controller.signal.aborted) throw new Error("GROQ_TIMEOUT: The AI service did not respond in time.");
-    throw new Error("GROQ_NETWORK_ERROR: Could not reach Groq.");
-  } finally {
-    clearTimeout(timer);
-  }
-  if (!response.ok) {
-    // Log only the HTTP status and a sanitized provider code, never the response body.
-    let providerCode = "unknown";
-    try {
-      const errorBody = (await response.json()) as { error?: { code?: unknown; type?: unknown } };
-      const candidate = errorBody.error?.code ?? errorBody.error?.type;
-      if (typeof candidate === "string" && /^[a-zA-Z0-9_.-]{1,100}$/.test(candidate)) {
-        providerCode = candidate;
-      }
-    } catch {
-      // Empty or non-JSON upstream response.
-    }
-    console.error("[Groq] HTTP request failed", { status: response.status, errorCode: providerCode });
-    if (response.status === 429) throw new Error(`GROQ_RATE_LIMITED: status=${response.status} code=${providerCode}`);
-    if (response.status === 401 || response.status === 403) throw new Error(`GROQ_AUTH_FAILED: status=${response.status} code=${providerCode}`);
-    throw new Error(`GROQ_REQUEST_FAILED: status=${response.status} code=${providerCode}`);
-  }
-  const result = (await response.json()) as InvokeResult;
-  const answer = result.choices?.[0]?.message?.content;
-  if (typeof answer !== "string" || !answer.trim()) throw new Error("GROQ_EMPTY_RESPONSE: The companion received no text.");
-  return result;
-}
-
-async function invokeOpenRouter(params: InvokeParams): Promise<InvokeResult> {
-  if (!ENV.openRouterApiKey) throw new Error("OPENROUTER_NOT_CONFIGURED");
-  const payload: Record<string, unknown> = {
-    model: ENV.openRouterModel,
-    messages: params.messages.map(normalizeMessage),
-    max_tokens: Math.min(params.max_tokens ?? params.maxTokens ?? 850, 4096),
-    stream: false,
-  };
-  if (params.tools?.length) {
-    payload.tools = params.tools;
-    const choice = normalizeToolChoice(params.toolChoice ?? params.tool_choice, params.tools);
-    if (choice) payload.tool_choice = choice;
-  }
-  const format = normalizeResponseFormat(params);
-  if (format) payload.response_format = format;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 60_000);
-  let response: Response;
-  try {
-    response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        authorization: `Bearer ${ENV.openRouterApiKey}`,
-        "HTTP-Referer": "https://numinous-path.onrender.com",
-        "X-Title": "Numinous Path",
+        authorization: `Bearer ${provider.key}`,
+        ...(provider.name === "openrouter"
+          ? {
+              "HTTP-Referer": "https://numinous-path.onrender.com",
+              "X-Title": "Numinous Path",
+            }
+          : {}),
       },
       body: JSON.stringify(payload),
       signal: controller.signal,
     });
   } catch {
-    if (controller.signal.aborted) throw new Error("OPENROUTER_TIMEOUT");
-    throw new Error("OPENROUTER_NETWORK_ERROR");
+    if (controller.signal.aborted) throw new Error(`${provider.name.toUpperCase()}_TIMEOUT`);
+    throw new Error(`${provider.name.toUpperCase()}_NETWORK_ERROR`);
   } finally {
     clearTimeout(timer);
   }
-  if (!response.ok) {
-    if (response.status === 429) throw new Error("OPENROUTER_RATE_LIMITED");
-    if (response.status === 401 || response.status === 403) throw new Error("OPENROUTER_AUTH_FAILED");
-    throw new Error(`OPENROUTER_HTTP_${response.status}`);
-  }
-  const result = await response.json() as InvokeResult;
-  const answer = result.choices?.[0]?.message?.content;
-  if (typeof answer !== "string" || !answer.trim()) throw new Error("OPENROUTER_EMPTY_RESPONSE");
-  return result;
-}
 
-async function invokeForge(params: InvokeParams): Promise<InvokeResult> {
-  if (!ENV.forgeApiKey) throw new Error("FORGE_NOT_CONFIGURED");
-  const payload: Record<string, unknown> = {
-    messages: params.messages.map(normalizeMessage),
-    model: ENV.forgeModel || params.model || "claude-sonnet-4-6",
-  };
-  if (params.tools?.length) payload.tools = params.tools;
-  const choice = normalizeToolChoice(params.toolChoice ?? params.tool_choice, params.tools);
-  if (choice) payload.tool_choice = choice;
-  const maxTokens = params.max_tokens ?? params.maxTokens;
-  if (typeof maxTokens === "number") payload.max_tokens = maxTokens;
-  const format = normalizeResponseFormat(params);
-  if (format) payload.response_format = format;
-  const response = await fetchWithBackoff(resolveApiUrl(), {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${ENV.forgeApiKey}`,
-    },
-    body: JSON.stringify(payload),
-  });
   if (!response.ok) {
-    if (response.status === 429) throw new Error("FORGE_RATE_LIMITED");
-    if (response.status === 401 || response.status === 403) throw new Error("FORGE_AUTH_FAILED");
-    throw new Error(`FORGE_HTTP_${response.status}`);
+    let providerCode = "unknown";
+    try {
+      const body = (await response.json()) as { error?: { code?: unknown; type?: unknown } };
+      const candidate = body.error?.code ?? body.error?.type;
+      if (typeof candidate === "string" && /^[a-zA-Z0-9_.-]{1,100}$/.test(candidate)) {
+        providerCode = candidate;
+      }
+    } catch {
+      // Do not expose or log raw upstream response bodies.
+    }
+    console.warn("[LLM] Provider request failed", {
+      provider: provider.name,
+      status: response.status,
+      errorCode: providerCode,
+    });
+    throw new Error(`${provider.name.toUpperCase()}_HTTP_${response.status}_${providerCode}`);
   }
-  const result = await response.json() as InvokeResult;
-  const answer = result.choices?.[0]?.message?.content;
-  if (typeof answer !== "string" || !answer.trim()) throw new Error("FORGE_EMPTY_RESPONSE");
+
+  const result = (await response.json()) as InvokeResult;
+  if (!responseText(result)) throw new Error(`${provider.name.toUpperCase()}_EMPTY_RESPONSE`);
   return result;
 }
 
 /**
- * Provider failover is server-side only. The configured primary is attempted first,
- * then every other configured provider. Credentials and upstream response bodies
- * are never included in logs or errors returned to the client.
+ * Server-side provider failover. The order is deliberately fixed:
+ * Gemini → Groq key 1 → Groq key 2 → OpenRouter.
+ * Providers without configured credentials are skipped. A failed, timed-out,
+ * rate-limited, or empty provider response advances to the next configured provider.
  */
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
-  const available = {
-    groq: Boolean(ENV.groqApiKey),
-    openrouter: Boolean(ENV.openRouterApiKey),
-    forge: Boolean(ENV.forgeApiKey),
-  };
-  const preferred = ENV.aiPrimaryProvider;
-  const order = [preferred, "groq", "openrouter", "forge"]
-    .filter((name, index, all): name is "groq" | "openrouter" | "forge" =>
-      (name === "groq" || name === "openrouter" || name === "forge") &&
-      all.indexOf(name) === index && available[name as keyof typeof available],
+  const providers = providerChain();
+  if (providers.length === 0) {
+    throw new Error(
+      "AI_NOT_CONFIGURED: Configure GEMINI_API_KEY, GROQ_API_KEY, GROQ_API_KEY_2, or OPENROUTER_API_KEY.",
     );
-  if (order.length === 0) {
-    throw new Error("AI_NOT_CONFIGURED: Add GROQ_API_KEY, OPENROUTER_API_KEY, or BUILT_IN_FORGE_API_KEY.");
   }
 
   const failures: string[] = [];
-  for (const provider of order) {
+  for (const provider of providers) {
     try {
-      if (provider === "groq") return await invokeGroq(params);
-      if (provider === "openrouter") return await invokeOpenRouter(params);
-      return await invokeForge(params);
+      const result = await invokeProvider(provider, params);
+      console.info("[LLM] Provider completed request", { provider: provider.name });
+      return result;
     } catch (error) {
       const detail = error instanceof Error ? error.message : "UNKNOWN_ERROR";
-      const safeCode = detail.split(":")[0].replace(/[^A-Z0-9_]/gi, "").slice(0, 64) || "UNKNOWN_ERROR";
-      failures.push(`${provider}=${safeCode}`);
-      console.warn(`[LLM] ${provider} failed (${safeCode}); trying next configured provider.`);
+      const safeCode = detail.split(":")[0].replace(/[^A-Z0-9_-]/gi, "").slice(0, 80) || "UNKNOWN_ERROR";
+      failures.push(`${provider.name}=${safeCode}`);
+      console.warn(`[LLM] ${provider.name} failed (${safeCode}); trying next configured provider.`);
     }
   }
+
   throw new Error(`AI_ALL_PROVIDERS_FAILED: ${failures.join("; ")}`);
 }
 
