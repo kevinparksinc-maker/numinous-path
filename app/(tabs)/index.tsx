@@ -87,7 +87,7 @@ export default function PathScreen() {
       await setActiveReading(completed);
       haptic.success();
     } catch {
-      const fallback = fallbackReading ?? (active.method === "lunar" ? buildLunarMansionFallback(active.cards, active.intention) : active.method === "iching" ? "The I Ching cast has been saved, but the AI interpretation service is unavailable. Retry the reading to receive its full interpretation." : buildTarotFallback(active.cards, active.intention));
+      const fallback = fallbackReading ?? (active.method === "lunar" ? buildLunarMansionFallback(active.cards, active.intention) : active.method === "iching" ? "The I Ching cast has been saved, but the AI interpretation service is unavailable. Retry the reading to receive its full interpretation." : active.method === "angelic" ? "The Angelic Wisdom cards have been saved, but the AI interpretation service is unavailable. Retry the reading to receive their full interpretation." : buildTarotFallback(active.cards, active.intention));
       const completed = { ...active, initialReading: fallback };
       setReading(completed);
       setAiUnavailable(true);
