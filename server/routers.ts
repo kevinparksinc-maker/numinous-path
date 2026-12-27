@@ -135,7 +135,7 @@ export const appRouter = router({
             detail.includes("GROQ_TIMEOUT") ? "AI_TIMEOUT" :
             detail.includes("GROQ_EMPTY_RESPONSE") ? "AI_EMPTY_RESPONSE" :
             "AI_PROVIDER_ERROR";
-          const providerDiagnostic = detail.match(/status=(\\d{3}) code=([a-zA-Z0-9_.-]{1,100})/);
+          const providerDiagnostic = detail.match(/status=(\d{3}) code=([a-zA-Z0-9_.-]{1,100})/);
           console.warn("[Companion] AI provider failure:", {
             code,
             httpStatus: providerDiagnostic ? Number(providerDiagnostic[1]) : undefined,
