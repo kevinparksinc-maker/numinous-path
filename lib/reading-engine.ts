@@ -1,6 +1,6 @@
 import { castIChingReading } from "./iching";
 
-export type ReadingMethod = "tarot" | "iching" | "lunar";
+export type ReadingMethod = "tarot" | "iching" | "lunar" | "angelic";
 
 export type Reading = {
   id: string;
