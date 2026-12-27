@@ -54,7 +54,8 @@ export const appRouter = router({
                     ? "This is an I Ching spread. Each position will receive its own complete six-line cast. Design positions as distinct aspects for separate I Ching consultations, not Tarot card meanings or card positions."
                     : input.method === "lunar"
                       ? "This is Lunar Mansion divination using the 36 numbered Minor Arcana decans. Every position will receive one numbered decan card."
-                      : input.method === "angelic"\n                      ? "This is Angelic Wisdom using the 72 Shem HaMephorash angels and six separate supplementary archangels. Each position receives one angel card; do not mix the six supplementary cards into the numbered 72."\n                      : "This is Tarot divination. Every position will receive one Tarot card.",
+                      : input.method === "angelic"
+                      ? "This is Angelic Wisdom using the 72 Shem HaMephorash angels and six separate supplementary archangels. Each position receives one angel card; do not mix the six supplementary cards into the numbered 72."\n                      : "This is Tarot divination. Every position will receive one Tarot card.",
                   openConsultation
                     ? "No question was supplied. Design an open consultation that gives a useful reading of the reader's present condition, underlying influences, meaningful tension, and possible direction without inventing a specific life situation."
                     : "Build the spread around this exact question. Do not broaden it into a generic life reading.",
