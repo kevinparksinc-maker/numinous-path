@@ -1,4 +1,5 @@
 import type { ActiveReading } from "../shared/reading";
+import { findAngelCard } from "../shared/angelic-wisdom";
 
 type MinorArcanaParts = { rank: string; suit: string };
 const MINOR_ARCANA = /^(Ace|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Page|Knight|Queen|King) of (Wands|Cups|Swords|Pentacles)$/;
