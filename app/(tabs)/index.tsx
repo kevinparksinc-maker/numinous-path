@@ -127,10 +127,15 @@ export default function PathScreen() {
       void completeReading(active);
       return;
     }
-    const cards = (method === "lunar" ? [...LUNAR_MANSION_DECK].sort(() => Math.random() - 0.5).slice(0, spread.positions.length) : drawCards(spread.positions.length)).map((card, index) => ({
+    const drawn = method === "angelic"
+      ? drawAngelCards(spread.positions.length, true)
+      : method === "lunar"
+        ? [...LUNAR_MANSION_DECK].sort(() => Math.random() - 0.5).slice(0, spread.positions.length)
+        : drawCards(spread.positions.length);
+    const cards = drawn.map((card, index) => ({
       position: spread.positions[index],
       card,
-      reversed: Math.random() > 0.82,
+      reversed: method === "angelic" ? false : Math.random() > 0.82,
     }));
     void createActiveTarotReading(cards);
   };
