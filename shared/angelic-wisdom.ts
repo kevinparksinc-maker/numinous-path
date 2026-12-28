@@ -59,7 +59,7 @@ const names: Array<[string, string[]]> = [
   ["Rehael", ["Rehahel"]],
   ["Ieiazel", ["Iezalel", "Ieiazel"]],
   ["Hahahel", ["Hahael"]],
-  ["Mikael", ["Mikael", "Michael"]],
+  ["Mikael", ["Mikael"]],
   ["Veuliah", ["Veuahiah", "Veuliah"]],
   ["Yelahiah", ["Ielahiah", "Yelahiah"]],
   ["Sealiah", ["Saliah"]],

@@ -317,16 +317,79 @@ const fetchWithBackoff = async (url: string, init: FetchInit): Promise<Response>
     : new Error("LLM request failed after exhausting retries");
 };
 
-// Numinous Path's AI companion uses Groq through the server only.
-// No browser code should ever receive GROQ_API_KEY.
-async function invokeGroq(params: InvokeParams): Promise<InvokeResult> {
-  if (!ENV.groqApiKey) throw new Error("GROQ_NOT_CONFIGURED: Set GROQ_API_KEY in Render.");
+type ProviderName = "gemini" | "groq1" | "groq2" | "openrouter";
+
+type ProviderConfig = {
+  name: ProviderName;
+  key: string;
+  model: string;
+  url: string;
+  tokenParameter?: "max_tokens" | "max_completion_tokens";
+};
+
+const providerChain = (): ProviderConfig[] => {
+  const configured: ProviderConfig[] = [
+    {
+      name: "gemini",
+      key: ENV.geminiApiKey,
+      model: ENV.geminiModel,
+      url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+      tokenParameter: "max_tokens",
+    },
+    {
+      name: "groq1",
+      key: ENV.groqApiKey,
+      model: ENV.groqModel,
+      url: "https://api.groq.com/openai/v1/chat/completions",
+      tokenParameter: ENV.groqModel.toLowerCase().includes("gpt-oss")
+        ? "max_completion_tokens"
+        : "max_tokens",
+    },
+    {
+      name: "groq2",
+      key: ENV.groqApiKey2,
+      model: ENV.groqModel2,
+      url: "https://api.groq.com/openai/v1/chat/completions",
+      tokenParameter: ENV.groqModel2.toLowerCase().includes("gpt-oss")
+        ? "max_completion_tokens"
+        : "max_tokens",
+    },
+    {
+      name: "openrouter",
+      key: ENV.openRouterApiKey,
+      model: ENV.openRouterModel,
+      url: "https://openrouter.ai/api/v1/chat/completions",
+      tokenParameter: "max_tokens",
+    },
+  ];
+  return configured.filter((provider) => Boolean(provider.key));
+};
+
+const responseText = (result: InvokeResult): string => {
+  const content = result.choices?.[0]?.message?.content;
+  if (typeof content === "string") return content.trim();
+  if (Array.isArray(content)) {
+    return content
+      .filter((part): part is TextContent => part?.type === "text")
+      .map((part) => part.text)
+      .join("\n")
+      .trim();
+  }
+  return "";
+};
+
+async function invokeProvider(
+  provider: ProviderConfig,
+  params: InvokeParams,
+): Promise<InvokeResult> {
   const payload: Record<string, unknown> = {
-    model: ENV.groqModel,
+    model: provider.model,
     messages: params.messages.map(normalizeMessage),
-    max_completion_tokens: Math.min(params.max_tokens ?? params.maxTokens ?? 850, 4096),
     stream: false,
   };
+  const tokenLimit = Math.min(params.max_tokens ?? params.maxTokens ?? 850, 8192);
+  payload[provider.tokenParameter ?? "max_tokens"] = tokenLimit;
+
   if (params.tools?.length) {
     payload.tools = params.tools;
     const choice = normalizeToolChoice(params.toolChoice ?? params.tool_choice, params.tools);
@@ -335,131 +398,87 @@ async function invokeGroq(params: InvokeParams): Promise<InvokeResult> {
   const format = normalizeResponseFormat(params);
   if (format) payload.response_format = format;
 
-  // Limit request time and never retry a rate limit automatically: the free tier
-  // should not be hammered by queued retries.
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 60_000);
   let response: Response;
   try {
-    response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    response = await fetch(provider.url, {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        authorization: `Bearer ${ENV.groqApiKey}`,
+        authorization: `Bearer ${provider.key}`,
+        ...(provider.name === "openrouter"
+          ? {
+              "HTTP-Referer": "https://numinous-path.onrender.com",
+              "X-Title": "Numinous Path",
+            }
+          : {}),
       },
       body: JSON.stringify(payload),
       signal: controller.signal,
     });
-  } catch (error) {
-    if (controller.signal.aborted) throw new Error("GROQ_TIMEOUT: The AI service did not respond in time.");
-    throw new Error("GROQ_NETWORK_ERROR: Could not reach Groq.");
+  } catch {
+    if (controller.signal.aborted) throw new Error(`${provider.name.toUpperCase()}_TIMEOUT`);
+    throw new Error(`${provider.name.toUpperCase()}_NETWORK_ERROR`);
   } finally {
     clearTimeout(timer);
   }
+
   if (!response.ok) {
-    // Read only the provider's machine-readable error code. Never log or expose
-    // the response body, which may contain request-related details.
     let providerCode = "unknown";
     try {
-      const errorBody = (await response.json()) as {
-        error?: { code?: unknown; type?: unknown };
-      };
-      const candidate = errorBody.error?.code ?? errorBody.error?.type;
+      const body = (await response.json()) as { error?: { code?: unknown; type?: unknown } };
+      const candidate = body.error?.code ?? body.error?.type;
       if (typeof candidate === "string" && /^[a-zA-Z0-9_.-]{1,100}$/.test(candidate)) {
         providerCode = candidate;
       }
     } catch {
-      // Some upstream failures return an empty or non-JSON body.
+      // Do not expose or log raw upstream response bodies.
     }
-    console.error("[Groq] HTTP request failed", {
+    console.warn("[LLM] Provider request failed", {
+      provider: provider.name,
       status: response.status,
       errorCode: providerCode,
     });
-    if (response.status === 429) throw new Error(`GROQ_RATE_LIMITED: status=${response.status} code=${providerCode}`);
-    if (response.status === 401 || response.status === 403) throw new Error(`GROQ_AUTH_FAILED: status=${response.status} code=${providerCode}`);
-    throw new Error(`GROQ_REQUEST_FAILED: status=${response.status} code=${providerCode}`);
+    throw new Error(`${provider.name.toUpperCase()}_HTTP_${response.status}_${providerCode}`);
   }
+
   const result = (await response.json()) as InvokeResult;
-  const answer = result.choices?.[0]?.message?.content;
-  if (typeof answer !== "string" || !answer.trim()) throw new Error("GROQ_EMPTY_RESPONSE: The companion received no text.");
+  if (!responseText(result) && !result.choices?.[0]?.message?.tool_calls?.length) {
+    throw new Error(`${provider.name.toUpperCase()}_EMPTY_RESPONSE`);
+  }
   return result;
 }
 
+/**
+ * Server-side provider failover. The order is deliberately fixed:
+ * Gemini → Groq key 1 → Groq key 2 → OpenRouter.
+ * Providers without configured credentials are skipped. A failed, timed-out,
+ * rate-limited, or empty provider response advances to the next configured provider.
+ */
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
-  if (ENV.aiPrimaryProvider === "groq" || ENV.groqApiKey) return invokeGroq(params);
-  assertApiKey();
-
-  const {
-    messages,
-    tools,
-    toolChoice,
-    tool_choice,
-    outputSchema,
-    output_schema,
-    responseFormat,
-    response_format,
-    model,
-    thinking,
-    reasoning,
-    maxTokens,
-    max_tokens,
-  } = params;
-
-  const payload: Record<string, unknown> = {
-    messages: messages.map(normalizeMessage),
-  };
-
-  if (model) {
-    payload.model = model;
+  const providers = providerChain();
+  if (providers.length === 0) {
+    throw new Error(
+      "AI_NOT_CONFIGURED: Configure GEMINI_API_KEY, GROQ_API_KEY, GROQ_API_KEY_2, or OPENROUTER_API_KEY.",
+    );
   }
 
-  if (tools && tools.length > 0) {
-    payload.tools = tools;
+  const failures: string[] = [];
+  for (const provider of providers) {
+    try {
+      const result = await invokeProvider(provider, params);
+      console.info("[LLM] Provider completed request", { provider: provider.name });
+      return result;
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : "UNKNOWN_ERROR";
+      const safeCode = detail.split(":")[0].replace(/[^A-Z0-9_-]/gi, "").slice(0, 80) || "UNKNOWN_ERROR";
+      failures.push(`${provider.name}=${safeCode}`);
+      console.warn(`[LLM] ${provider.name} failed (${safeCode}); trying next configured provider.`);
+    }
   }
 
-  const normalizedToolChoice = normalizeToolChoice(toolChoice || tool_choice, tools);
-  if (normalizedToolChoice) {
-    payload.tool_choice = normalizedToolChoice;
-  }
-
-  const resolvedMaxTokens = max_tokens ?? maxTokens;
-  if (typeof resolvedMaxTokens === "number") {
-    payload.max_tokens = resolvedMaxTokens;
-  }
-
-  if (thinking) {
-    payload.thinking = thinking;
-  }
-  if (reasoning) {
-    payload.reasoning = reasoning;
-  }
-
-  const normalizedResponseFormat = normalizeResponseFormat({
-    responseFormat,
-    response_format,
-    outputSchema,
-    output_schema,
-  });
-
-  if (normalizedResponseFormat) {
-    payload.response_format = normalizedResponseFormat;
-  }
-
-  const response = await fetchWithBackoff(resolveApiUrl(), {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      authorization: `Bearer ${ENV.forgeApiKey}`,
-    },
-    body: JSON.stringify(payload),
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`LLM invoke failed: ${response.status} ${response.statusText} – ${errorText}`);
-  }
-
-  return (await response.json()) as InvokeResult;
+  throw new Error(`AI_ALL_PROVIDERS_FAILED: ${failures.join("; ")}`);
 }
 
 export type ModelInfo = {
