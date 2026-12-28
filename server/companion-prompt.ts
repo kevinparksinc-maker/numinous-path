@@ -3,6 +3,7 @@ import { angelCardContext } from "../shared/angelic-wisdom";
 import { buildSpreadSynthesisContext } from "../lib/spread-synthesis";
 import { buildUnifiedSynthesisContext, UNIFIED_SYNTHESIS_INSTRUCTION } from "../lib/unified-synthesis";
 import { NUMINOUS_READING_INSTRUCTION } from "../lib/reading-voice";
+import { buildPositionIntelligenceContext } from "../lib/spread-intelligence";
 import type { ActiveReading } from "../shared/reading";
 
 export function buildCompanionPrompt(reading: ActiveReading, options: { includeEvidence?: boolean } = {}) {
@@ -14,6 +15,7 @@ export function buildCompanionPrompt(reading: ActiveReading, options: { includeE
 
   return [
     NUMINOUS_READING_INSTRUCTION,
+    buildPositionIntelligenceContext(reading),
     ...(reading.method === "unified" ? [UNIFIED_SYNTHESIS_INSTRUCTION] : []),
     "COMPANION CONVERSATION",
     "PRECISION IS REQUIRED IN EVERY FOLLOW-UP: Interpret the actual card or symbol, not a generic theme. Use its suit/element, number or rank, individual identity, imagery, orientation, position and relationships to narrow the subject to the most relevant domain and dynamic. Do not dump a list of unrelated meanings or hide behind vague phrases. State the strongest supported interpretation, explain what in the reading supports it, distinguish it from what remains uncertain, and let the reader decide whether it applies. A symbolic reading is not verified fact or a guaranteed prediction, but that limitation is never an excuse to avoid a clear interpretation.",
@@ -24,6 +26,7 @@ export function buildCompanionPrompt(reading: ActiveReading, options: { includeE
     "READING DATA",
     "Method: " + (reading.method === "unified" ? "Tarot-centered Unified Oracle (mapped Shem angel and King Wen hexagram per Tarot card, one live consultation-level I Ching cast, eligible Minor Arcana overlays, and Hermetic Kabbalah)" : reading.method === "tarot" ? "Tarot" : reading.method === "lunar" ? "Lunar Mansion (36 numbered Tarot decans)" : reading.method === "angelic" ? "Angelic Wisdom (72 Shem HaMephorash angels plus six supplementary archangel cards)" : "I Ching"),
     "Spread: " + reading.spreadName,
+    "Spread purpose: " + (reading.spreadDescription || "Use the exact position labels as the structural guide."),
     "Question or intention: " + (reading.intention || "No question was supplied."),
     ...(reading.method === "iching" ? [
       "I CHING CAST EVIDENCE: Each position contains a separate complete six-line three-coin cast. The cast data includes the primary hexagram, all six line values and yin/yang states, which lines are changing, and the resulting hexagram. Treat these supplied results as fixed evidence. Never recalculate, alter, omit, or invent a line or hexagram.",

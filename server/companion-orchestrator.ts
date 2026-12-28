@@ -2,6 +2,7 @@ import type { ActiveReading, CardSelection } from "../shared/reading";
 import { buildCompanionPrompt } from "./companion-prompt";
 import { buildUnifiedSynthesisContext } from "../lib/unified-synthesis";
 import { buildSpreadSynthesisContext } from "../lib/spread-synthesis";
+import { buildPositionIntelligenceContext, buildRelationshipAnalysisInstruction } from "../lib/spread-intelligence";
 import { invokeLLM } from "./_core/llm";
 
 type CompanionTurn = { role: "user" | "assistant"; content: string };
@@ -112,6 +113,7 @@ async function interpretBatch(
           "Spread: " + reading.spreadName,
           buildUnifiedSynthesisContext(subset),
           buildSpreadSynthesisContext(subset),
+          buildPositionIntelligenceContext(subset),
         ].join("\n\n")
       : buildCompanionPrompt(subset),
     "STAGED INTERPRETATION — POSITION ANALYSIS, NOT THE FINAL READING",
@@ -191,8 +193,9 @@ export async function runStagedCompanionReply(
   // the raw card register; all position evidence arrives through stage notes.
   const finalSystem = [
     buildCompanionPrompt(reading, { includeEvidence: false }),
+    buildRelationshipAnalysisInstruction(reading, reading.cards, "synthesis"),
     "FINAL SYNTHESIS — COMPLETE READING",
-    "The position evidence notes below cover every Tarot position (or every position for a non-Unified method). They are the detailed findings from the staged analysis, not optional context. Synthesize all of them with the consultation-level live I Ching cast and the original question. Preserve each position's direct message, mapped angel and mapped hexagram, Kabbalah, and every eligible Nakshatra/decan/Manzil overlay. Identify convergence and disagreement without forcing agreement. Do not omit a position merely because another stage covered it.",
+    "The position evidence notes below cover every Tarot position (or every position for a non-Unified method). The complete position register and relationship framework are also required evidence. Synthesize every position with the consultation-level live I Ching cast where present and the original question. Preserve each position's direct message and explain how the cards reinforce, contradict, qualify, intensify, redirect, or resolve one another. Trace the spread's overall progression without forcing a timeline onto a non-sequential layout. Preserve mapped angel and hexagram, Kabbalah, and every eligible Nakshatra/decan/Manzil overlay. Identify convergence and disagreement without forcing agreement. Do not omit a position merely because another stage covered it.",
     "Deliver one complete, natural, continuous Numinous reading in the required voice. Do not mention stages, batches, internal analysis, or orchestration. Do not produce a report, checklist, or separate system chapters. Answer the reader's latest question directly when this is a follow-up; for an initial request, give the full integrated reading.",
   ].join("\n\n");
 

@@ -12,7 +12,8 @@ import { buildTarotFallback, buildLunarMansionFallback } from "@/lib/tarot-fallb
 import { getLunarMansionCard, LUNAR_MANSION_DECK } from "@/shared/lunar-mansion";
 import { setActiveReading } from "@/lib/active-reading-store";
 import { stopSpeech, toggleSpeech } from "@/lib/speech";
-import { drawCards, TAROT_DECK, TAROT_SPREADS, type TarotSpread } from "@/lib/tarot-spreads";
+import { drawCards, TAROT_DECK, type TarotSpread } from "@/lib/tarot-spreads";
+import { ANGELIC_SPREADS, ICHING_SPREADS, LUNAR_SPREADS, TAROT_SPREADS, UNIFIED_SPREADS } from "@/lib/spread-catalog";
 import { trpc } from "@/lib/trpc";
 import { getUnifiedCardCorrespondence, getUnifiedCrosswalkNote } from "@/lib/unified-crosswalk";
 import { getKabbalahCard } from "@/lib/kabbalah";
@@ -22,15 +23,6 @@ type Stage = "home" | "intention" | "method" | "spread" | "custom-spread" | "dra
 type DrawMethod = "app" | "physical";
 
 const intentions = ["A choice I am weighing", "A relationship", "Work and direction", "What I cannot yet name"];
-
-const UNIFIED_SPREADS: TarotSpread[] = [
-  { id: "unified-threefold", name: "Unified Oracle · Tarot-Centered Synthesis", description: "Each Tarot card carries its mapped Shem angel, I Ching hexagram, and Kabbalistic Tree-of-Life correspondence, with Nakshatra, decan, and Manzil overlays where eligible, alongside one live I Ching cast.", positions: ["Core condition", "Hidden influence", "Direction of movement"], accent: "gold" },
-];
-
-const ICHING_SPREADS: TarotSpread[] = [
-  { id: "iching-open", name: "Open I Ching Consultation", description: "A complete reading of the present condition and its direction. No question required.", positions: ["The present condition"], accent: "moss" },
-  { id: "iching-threefold", name: "Threefold Consultation", description: "Separate casts for the situation, its underlying influence, and its direction.", positions: ["The situation as it stands", "The influence beneath the situation", "The direction of change"], accent: "moss" },
-];
 
 function formatIChingCast(cast: ReturnType<typeof castIChingReading>) {
   const lines = cast.lines.map((line) => `Line ${line.position}: ${line.value} (${line.yang ? "yang" : "yin"}${line.changing ? ", changing" : ", stable"})`).join("; ");
@@ -115,6 +107,7 @@ export default function PathScreen() {
       createdAt: new Date().toISOString(),
       method: method === "unified" ? "unified" : method === "lunar" ? "lunar" : method === "angelic" ? "angelic" : "tarot",
       spreadName: spread.name,
+      spreadDescription: spread.description,
       intention: intention.trim(),
       cards: activeCards,
       initialReading: "",
@@ -140,6 +133,7 @@ export default function PathScreen() {
         createdAt: new Date().toISOString(),
         method: "iching",
         spreadName: spread.name,
+      spreadDescription: spread.description,
         intention: intention.trim(),
         cards,
         initialReading: "",
@@ -222,7 +216,7 @@ export default function PathScreen() {
   }
 
   if (stage === "spread") {
-    const availableSpreads = method === "unified" ? UNIFIED_SPREADS : method === "iching" ? ICHING_SPREADS : TAROT_SPREADS;
+    const availableSpreads = method === "unified" ? UNIFIED_SPREADS : method === "iching" ? ICHING_SPREADS : method === "lunar" ? LUNAR_SPREADS : method === "angelic" ? ANGELIC_SPREADS : TAROT_SPREADS;
     return <ScreenContainer containerClassName="bg-[#101321]"><FlatList data={availableSpreads} keyExtractor={(item) => item.id} contentContainerStyle={styles.flatContent} ListHeaderComponent={<><View style={styles.flowHeader}><BackButton onPress={() => go("method")} /><Text style={styles.step}>03 / SPREAD</Text></View><Text style={styles.flowTitle}>How much of the matter needs to be seen?</Text><Text style={styles.flowCopy}>{method === "unified" ? "Choose a spread from the unified 78-card deck. Each Tarot card activates its mapped angel, I Ching hexagram, and Kabbalah correspondence; eligible Two–Ten Minor Arcana also carry Nakshatra, decan, and Manzil overlays. One live I Ching cast informs the whole consultation." : method === "iching" ? "Choose one complete I Ching consultation or a multi-position reading. Each position receives its own six-line cast. You do not need to enter a question." : "Choose the shape that fits the question. You can draw here or enter cards from your own deck. Lunar Mansion Mode uses only the 36 numbered Minor Arcana cards."}</Text></>} renderItem={({ item }) => <Pressable onPress={() => { setSpread(item); haptic.select(); go("draw-method"); }} style={({ pressed }) => [styles.spreadCard, pressed && styles.pressed]}><View style={[styles.spreadNumber, { backgroundColor: item.accent === "moss" ? "#7D9077" : item.accent === "clay" ? "#C98072" : item.accent === "ink" ? "#596174" : "#C6A86A" }]}><Text style={styles.spreadNumberText}>{item.positions.length}</Text></View><View style={styles.spreadCopy}><Text style={styles.spreadName}>{item.name}</Text><Text style={styles.spreadDescription}>{item.description}</Text><Text style={styles.spreadPositions}>{item.positions.join(" · ")}</Text></View><MaterialIcons name="chevron-right" size={22} color="#9FA5B4" /></Pressable>} ListFooterComponent={<Pressable onPress={() => go("custom-spread")} style={({ pressed }) => [styles.spreadCard, pressed && styles.pressed]}><MaterialIcons name="add-circle-outline" size={25} color="#C6A86A" /><View style={styles.spreadCopy}><Text style={styles.spreadName}>Build a custom spread</Text><Text style={styles.spreadDescription}>Design and edit 2–10 distinct positions for this divination.</Text></View><MaterialIcons name="chevron-right" size={22} color="#9FA5B4" /></Pressable>} /></ScreenContainer>;
   }
 

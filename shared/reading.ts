@@ -11,6 +11,7 @@ export type ActiveReading = {
   createdAt: string;
   method: ReadingMethod;
   spreadName: string;
+  spreadDescription?: string;
   intention: string;
   cards: CardSelection[];
   initialReading: string;

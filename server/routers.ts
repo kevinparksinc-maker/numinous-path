@@ -12,6 +12,7 @@ const activeReadingSchema = z.object({
   createdAt: z.string().min(1),
   method: z.enum(["tarot", "iching", "lunar", "angelic", "unified"]),
   spreadName: z.string().min(1).max(120),
+  spreadDescription: z.string().max(600).optional(),
   intention: z.string().max(1200),
   cards: z.array(z.object({
     position: z.string().min(1).max(120),
