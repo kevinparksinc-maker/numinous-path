@@ -17,6 +17,7 @@ import { ANGELIC_SPREADS, ICHING_SPREADS, LUNAR_SPREADS, TAROT_SPREADS, UNIFIED_
 import { trpc } from "@/lib/trpc";
 import { getUnifiedCardCorrespondence, getUnifiedCrosswalkNote } from "@/lib/unified-crosswalk";
 import { getKabbalahCard } from "@/lib/kabbalah";
+import { assignTarotIChingLines } from "@/lib/hermetic-tarot";
 import type { ActiveReading, CardSelection } from "@/shared/reading";
 
 type Stage = "home" | "intention" | "method" | "spread" | "custom-spread" | "draw-method" | "manual" | "reading";
@@ -97,8 +98,10 @@ export default function PathScreen() {
 
   const createActiveTarotReading = async (cards: CardSelection[]) => {
     const tarotCards = method === "unified"
-      ? cards.map((entry) => ({ ...entry, position: entry.position.startsWith("Tarot") ? entry.position : "Tarot · " + entry.position }))
-      : cards;
+      ? assignTarotIChingLines(cards.map((entry) => ({ ...entry, position: entry.position.startsWith("Tarot") ? entry.position : "Tarot · " + entry.position })))
+      : method === "tarot" || method === "lunar"
+        ? assignTarotIChingLines(cards)
+        : cards;
     const activeCards = method === "unified"
       ? [{ position: "I Ching · Consultation-wide live cast", card: formatIChingCast(castIChingReading()), reversed: false }, ...tarotCards]
       : tarotCards;
