@@ -58,7 +58,7 @@ export function buildPositionIntelligenceContext(reading: ActiveReading, cards: 
   ].join("\n\n");
 }
 
-export function buildRelationshipAnalysisInstruction(reading: ActiveReading, cards: CardSelection[]): string {
+export function buildRelationshipAnalysisInstruction(reading: ActiveReading, cards: CardSelection[], phase: "analysis" | "synthesis" = "analysis"): string {
   const positions = cards.filter((entry) => !entry.position.startsWith("I Ching · Consultation-wide live cast"));
   const register = positions.map((entry, index) =>
     (index + 1) + ". " + entry.position + " — " + entry.card + (entry.reversed ? " (reversed)" : "")
@@ -73,6 +73,6 @@ export function buildRelationshipAnalysisInstruction(reading: ActiveReading, car
     "Track the spread's progression from its opening or root through present conditions, pressures, resources, turning points, counsel, and outcome where those roles exist. Do not force a timeline onto a spread that is not sequential.",
     "Look for repeated motifs, suits, ranks, elements, numbers, figures, themes, changing lines, or correspondences where the divination system supports them. Distinguish meaningful patterns from coincidence; never invent correspondences.",
     "For comparison spreads, compare the alternatives symmetrically. For relationship spreads, distinguish each side from the shared dynamic. For advice/outcome positions, show how earlier positions justify or complicate the guidance.",
-    "Return a compact but substantive relationship map that preserves exact position labels, key agreements, key tensions, the spread's overall movement, and what the pattern means for the original question. Do not write the final reading yet.",
+    phase === "analysis" ? "Return a compact but substantive relationship map that preserves exact position labels, key agreements, key tensions, the spread overall movement, and what the pattern means for the original question. Do not write the final reading yet." : "Use this complete position register and relationship framework to synthesize the final reading. Explicitly connect the positions and explain the spread overall movement in relation to the original question.",
   ].join("\n\n");
 }
