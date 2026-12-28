@@ -29,10 +29,62 @@ function responseText(result: Awaited<ReturnType<typeof invokeLLM>>): string {
 }
 
 function conversationContext(messages: CompanionTurn[]): string {
-  return messages.slice(-4).map((message) => {
-    const content = message.content.length > 6000 ? message.content.slice(-6000) : message.content;
-    return (message.role === "user" ? "READER" : "NUMINOUS") + ": " + content;
+  return messages.map((message) => {
+    return (message.role === "user" ? "READER" : "NUMINOUS") + ": " + message.content;
   }).join("\n\n");
+}
+
+async function prepareConversation(messages: CompanionTurn[]): Promise<{ messages: CompanionTurn[]; stages: number }> {
+  const selected = messages.slice(-4);
+  const serialized = selected.map((message) =>
+    (message.role === "user" ? "READER" : "NUMINOUS") + ": " + message.content
+  ).join("\n\n");
+  if (serialized.length <= 12000) return { messages: selected, stages: 0 };
+
+  // Long chat turns are distilled in bounded chunks rather than silently sliced.
+  // The distillation instruction preserves exact questions, names, numbers,
+  // explicit facts, and constraints while removing repetition.
+  const chunks: string[] = [];
+  for (let offset = 0; offset < serialized.length; offset += 5500) {
+    chunks.push(serialized.slice(offset, offset + 5500));
+  }
+  const summaries: string[] = [];
+  for (const chunk of chunks) {
+    const result = await invokeLLM({
+      model: modelName(),
+      maxTokens: 900,
+      reasoningEffort: "low",
+      messages: [
+        {
+          role: "system",
+          content: "Distill this segment of a Numinous Path conversation for a later answer. Preserve the reader's exact question wording where present, all named entities, dates, amounts, card names, positions, explicit facts, preferences, constraints, corrections, and unresolved asks. Do not infer or invent. Remove repetition and conversational filler. Clearly label whether statements came from the reader or Numinous.",
+        },
+        { role: "user", content: chunk },
+      ],
+    });
+    const summary = responseText(result);
+    if (!summary) throw new Error("COMPANION_CONTEXT_DISTILL_EMPTY: Long conversation context could not be distilled.");
+    summaries.push(summary);
+  }
+
+  const merged = await invokeLLM({
+    model: modelName(),
+    maxTokens: 1600,
+    reasoningEffort: "low",
+    messages: [
+      {
+        role: "system",
+        content: "Merge these conversation distillations into one faithful context brief. Preserve the latest reader question verbatim if quoted, plus all facts, names, numbers, constraints, corrections, and relevant prior interpretation. Do not add facts or collapse distinct subjects.",
+      },
+      { role: "user", content: summaries.join("\n\n") },
+    ],
+  });
+  const mergedText = responseText(merged);
+  if (!mergedText) throw new Error("COMPANION_CONTEXT_DISTILL_EMPTY: Long conversation context could not be consolidated.");
+  return {
+    messages: [{ role: "user", content: "DISTILLED CONVERSATION CONTEXT (all details preserved as faithfully as possible):\n" + mergedText }],
+    stages: summaries.length + 1,
+  };
 }
 
 async function interpretBatch(
@@ -96,6 +148,9 @@ export async function runStagedCompanionReply(
   reading: ActiveReading,
   messages: CompanionTurn[],
 ): Promise<{ message: string; stages: number }> {
+  const preparedConversation = await prepareConversation(messages);
+  const conversationMessages = preparedConversation.messages;
+
   const liveCast = reading.method === "unified"
     ? reading.cards.filter((entry) => entry.position.startsWith("I Ching"))
     : [];
@@ -112,7 +167,7 @@ export async function runStagedCompanionReply(
       const note = await interpretBatch(
         reading,
         [...liveCast, ...batch],
-        messages,
+        conversationMessages,
         stageCount,
         Math.max(batches.length, stageCount),
       );
@@ -151,14 +206,14 @@ export async function runStagedCompanionReply(
     "COMPLETE POSITION EVIDENCE NOTES",
     evidenceNotes.join("\\n\\n"),
     "READER CONVERSATION",
-    conversationContext(messages),
+    conversationContext(conversationMessages),
   ].join("\\n\\n");
 
   let finalResult: Awaited<ReturnType<typeof invokeLLM>>;
   try {
     finalResult = await invokeLLM({
       model: modelName(),
-      maxTokens: messages.length === 1 ? 3000 : 1800,
+      maxTokens: conversationMessages.length === 1 ? 3000 : 1800,
       reasoningEffort: "low",
       messages: [
         { role: "system", content: finalSystem },
@@ -203,7 +258,7 @@ export async function runStagedCompanionReply(
             "COMPACTED COMPLETE POSITION EVIDENCE",
             compactNotes.join("\\n\\n"),
             "READER CONVERSATION",
-            conversationContext(messages),
+            conversationContext(conversationMessages),
           ].join("\\n\\n"),
         },
       ],
@@ -211,5 +266,5 @@ export async function runStagedCompanionReply(
   }
   const message = responseText(finalResult);
   if (!message) throw new Error("GROQ_EMPTY_RESPONSE: Final synthesis returned no text.");
-  return { message, stages: stageCount + 1 };
+  return { message, stages: preparedConversation.stages + stageCount + 1 };
 }
