@@ -53,6 +53,6 @@ describe("Tarot-centered Unified Oracle crosswalk", () => {
 
   it("labels the associations as Numinous interpretive mappings, not universal doctrine", () => {
     expect(UNIFIED_TAROT_CROSSWALK.every((entry) => entry.provenance === "numinous-interpretive-crosswalk")).toBe(true);
-    expect(getUnifiedCrosswalkNote("The Fool")).toContain("Numinous thematic association");
+    expect(getUnifiedCrosswalkNote("The Fool")).toContain("The Tarot archetype remains primary");
   });
 });
