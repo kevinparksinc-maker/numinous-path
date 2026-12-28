@@ -26,6 +26,8 @@ describe("Angelic Wisdom deck", () => {
 
   it("recognizes Shem angels and supplementary archangels separately", () => {
     expect(findAngelCard("Vehuiah")?.tradition).toBe("shem");
+    expect(findAngelCard("Mikael")?.tradition).toBe("shem");
+    expect(findAngelCard("Michael")?.tradition).toBe("supplementary-archangel");
     expect(findAngelCard("Metatron")?.tradition).toBe("supplementary-archangel");
     expect(angelCardContext("Michael")).toContain("outside the numbered 72");
   });
