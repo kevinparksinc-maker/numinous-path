@@ -275,6 +275,8 @@ export async function runStagedCompanionReply(
           content: [
             "COMPACTED COMPLETE POSITION EVIDENCE",
             compactNotes.join("\n\n"),
+            "REQUIRED WHOLE-SPREAD RELATIONSHIP MAP",
+            relationshipMap,
             "READER CONVERSATION",
             conversationContext(conversationMessages),
           ].join("\n\n"),
