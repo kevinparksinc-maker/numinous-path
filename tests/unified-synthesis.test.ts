@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { buildUnifiedSynthesisContext, UNIFIED_SYNTHESIS_INSTRUCTION } from "../lib/unified-synthesis";
 import { buildCompanionPrompt } from "../server/companion-prompt";
 import { getKabbalahCard } from "../lib/kabbalah";
+import { getChakraCrosswalkAudit, getChakraCardCorrespondence } from "../lib/chakra-crosswalk";
 import type { ActiveReading } from "../shared/reading";
 
 const reading: ActiveReading = {
@@ -63,6 +64,24 @@ describe("Tarot-centered Unified Oracle synthesis", () => {
     expect(context).not.toContain("No independent Nakshatra");
   });
 
+  it("maps all 78 Tarot cards to a deterministic chakra lens and includes it in synthesis", () => {
+    const audit = getChakraCrosswalkAudit();
+    const context = buildUnifiedSynthesisContext(reading);
+    expect(audit.tarotCards).toBe(78);
+    expect(audit.uniqueTarotCards).toBe(78);
+    expect(audit.mappedMajors).toBe(22);
+    expect(audit.missingCards).toEqual([]);
+    expect(audit.chakraCoverage).toHaveLength(7);
+    expect(getChakraCardCorrespondence("The Fool")).toMatchObject({
+      primary: "Crown",
+      secondary: ["Root"],
+      provenance: "numinous-interpretive-chakra-crosswalk",
+    });
+    expect(getChakraCardCorrespondence("Three of Wands")?.primary).toBe("Solar Plexus");
+    expect(context).toContain("CHAKRA CORRESPONDENCE:");
+    expect(context).toContain("Primary chakra: Solar Plexus / Manipura");
+  });
+
   it("includes Kabbalah for all Tarot cards without applying it to the I Ching cast", () => {
     const context = buildUnifiedSynthesisContext(reading);
 
@@ -89,6 +108,8 @@ describe("Tarot-centered Unified Oracle synthesis", () => {
     expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("fourteen deliberate secondary placements");
     expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("Never replace the live cast with a mapped hexagram");
     expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("Do not draw an independent random Nakshatra");
+    expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("CHAKRA LAYER");
+    expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("not a medical or psychological diagnosis");
     expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("fourteen internal reasoning functions remain in force");
     expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("no report-style headings, bullets, numbered sections");
     expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("not presented as universal historical attributions");
