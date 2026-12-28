@@ -1,9 +1,21 @@
 export type ReadingMethod = "tarot" | "iching" | "lunar" | "angelic" | "unified";
 
+export type TarotIChingLine = {
+  state: "stable-yang" | "stable-yin" | "changing-yang" | "changing-yin";
+  yang: boolean;
+  changing: boolean;
+  /** Hexagram group number within this spread, starting at 1. */
+  group: number;
+  /** Line position counted from the bottom, 1 through 6. */
+  position: number;
+};
+
 export type CardSelection = {
   position: string;
   card: string;
   reversed: boolean;
+  /** Present only for Tarot cards participating in the Hermetic I Ching layer. */
+  ichingLine?: TarotIChingLine;
 };
 
 export type ActiveReading = {

@@ -4,6 +4,7 @@ import { buildSpreadSynthesisContext } from "../lib/spread-synthesis";
 import { buildUnifiedSynthesisContext, UNIFIED_SYNTHESIS_INSTRUCTION } from "../lib/unified-synthesis";
 import { NUMINOUS_READING_INSTRUCTION } from "../lib/reading-voice";
 import { buildPositionIntelligenceContext } from "../lib/spread-intelligence";
+import { buildHermeticTarotContext } from "../lib/hermetic-tarot";
 import type { ActiveReading } from "../shared/reading";
 
 export function buildCompanionPrompt(reading: ActiveReading, options: { includeEvidence?: boolean } = {}) {
@@ -24,7 +25,7 @@ export function buildCompanionPrompt(reading: ActiveReading, options: { includeE
     "Treat the previous reading as conversational context, not unquestionable evidence or authority. If it contains an unsupported assumption, invented circumstance, mistaken correspondence, or overconfident prediction, correct it plainly rather than defending or repeating it. The actual cards, positions, supplied correspondences and reader-provided facts are authoritative.",
     "Do not infer that a person, event, relationship, project or circumstance exists merely because it appeared in the previous reading. Keep possibilities distinct from facts. Do not make the companion sound like a customer-support report or coaching checklist.",
     "READING DATA",
-    "Method: " + (reading.method === "unified" ? "Tarot-centered Unified Oracle (mapped Shem angel and King Wen hexagram per Tarot card, one live consultation-level I Ching cast, eligible Minor Arcana overlays, and Hermetic Kabbalah)" : reading.method === "tarot" ? "Tarot" : reading.method === "lunar" ? "Lunar Mansion (36 numbered Tarot decans)" : reading.method === "angelic" ? "Angelic Wisdom (72 Shem HaMephorash angels plus six supplementary archangel cards)" : "I Ching"),
+    "Method: " + (reading.method === "unified" ? "Hermetic Tarot-centered Unified Oracle (decanic day/night Shem angel pairs, one dice-generated I Ching line per Tarot card, six-card hexagram groups, eligible Minor Arcana overlays, and Hermetic Kabbalah)" : reading.method === "tarot" ? "Tarot with Hermetic Golden Dawn correspondences and dice-generated I Ching lines" : reading.method === "lunar" ? "Lunar Mansion (36 numbered Tarot decans with Hermetic angel/line overlays)" : reading.method === "angelic" ? "Angelic Wisdom (72 Shem HaMephorash angels plus six supplementary archangel cards)" : "I Ching"),
     "Spread: " + reading.spreadName,
     "Spread purpose: " + (reading.spreadDescription || "Use the exact position labels as the structural guide."),
     "Question or intention: " + (reading.intention || "No question was supplied."),
@@ -46,6 +47,7 @@ export function buildCompanionPrompt(reading: ActiveReading, options: { includeE
       cardContext,
       synthesisContext,
       ...(reading.method === "unified" ? [buildUnifiedSynthesisContext(reading)] : []),
+      ...(reading.method === "tarot" || reading.method === "lunar" ? [buildHermeticTarotContext(reading.cards)] : []),
       "Previous reading (may contain interpretation errors; use as context, not as unquestionable authority): " + reading.initialReading.slice(0, 4500),
     ] : []),
   ].filter(Boolean).join("\n");

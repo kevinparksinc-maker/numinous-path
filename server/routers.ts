@@ -18,7 +18,14 @@ const activeReadingSchema = z.object({
     position: z.string().min(1).max(120),
     card: z.string().min(1).max(1800),
     reversed: z.boolean(),
-  })).min(1).max(11),
+    ichingLine: z.object({
+      state: z.enum(["stable-yang", "stable-yin", "changing-yang", "changing-yin"]),
+      yang: z.boolean(),
+      changing: z.boolean(),
+      group: z.number().int().min(1).max(2),
+      position: z.number().int().min(1).max(6),
+    }).optional(),
+  })).min(1).max(12),
   initialReading: z.string().max(50000),
 });
 
@@ -51,10 +58,10 @@ export const appRouter = router({
                 content: [
                   "You are the Numinous Spread Architect. Design a divination spread for the selected method, using the reader's exact question when one is supplied.",
                   "Do not select a preset layout or force a fixed card count. Identify the distinct dimensions that need examination, then use only enough positions to cover them.",
-                  "Use 2 to 10 positions. Focused matters usually need 2 to 5; use more only when genuinely necessary.",
+                  "Use 2 to 12 positions. Focused matters usually need 2 to 5; six positions can form one complete Tarot-generated I Ching hexagram, and twelve can form two when the question warrants the deeper structure. Use more only when genuinely necessary.",
                   "Every position must examine a different dimension and be phrased as a clear, specific question or investigative focus. Avoid duplicates, vague spiritual filler, leading questions, assumed personal circumstances, another person's private thoughts, and guaranteed outcomes.",
                   input.method === "unified"
-                    ? "This is the Tarot-centered Unified Oracle. Every position receives one Tarot card; each card activates its deterministic mapped Shem angel and King Wen hexagram. The consultation receives one independent live six-line I Ching cast, shared across the spread. Only numbered Minor Arcana Two through Ten receive Nakshatra, decan, astrology, and Manzil overlays. Do not draw an independent Nakshatra. Kabbalah is a secondary Tarot lens. The mapped angel and hexagram enrich the position but never override its exact purpose."
+                    ? "This is the Hermetic Tarot-centered Unified Oracle. Every Tarot card receives one independent dice-generated I Ching line; six cards form one hexagram and twelve form two. Eligible numbered Minor Arcana Two through Ten receive their two day/night Shem angels through the decanic correspondences, plus Nakshatra, decan, astrology, and Manzil overlays. Do not force Shem pairs onto Major Arcana or court cards. Do not draw an independent Nakshatra or add a separate consultation-wide I Ching cast. Hermetic Kabbalah is a secondary Tarot lens. Every correspondence enriches the exact spread position but never overrides its purpose."
                     : input.method === "iching"
                       ? "This is an I Ching spread. Each position will receive its own complete six-line cast. Design positions as distinct aspects for separate I Ching consultations, not Tarot card meanings or card positions."
                       : input.method === "lunar"
@@ -79,7 +86,7 @@ export const appRouter = router({
           const result = z.object({
             name: z.string().trim().min(1),
             description: z.string().trim().min(1),
-            positions: z.array(z.string().trim().min(4)).min(2).max(10),
+            positions: z.array(z.string().trim().min(4)).min(2).max(12),
           }).parse(parsed);
           // Keep the architect resilient to verbose model output: normalize each
           // field to the UI limits instead of rejecting the entire spread.

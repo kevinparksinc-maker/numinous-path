@@ -23,6 +23,13 @@ function lookup(lines: CastLine[]): Hexagram {
   if(!found) throw new Error("Invalid I Ching line pattern: "+pattern);
   return found;
 }
+
+/** Resolve a six-line pattern (bottom line first) to its King Wen figure. */
+export function getHexagramByPattern(pattern: string): Hexagram | null {
+  if (!/^[01]{6}$/.test(pattern)) return null;
+  return BY_PATTERN.get(pattern) ?? null;
+}
+
 export function castIChingReading() {
   const lines=Array.from({length:6},(_,index)=>castLine(index+1));
   const primary=lookup(lines);
