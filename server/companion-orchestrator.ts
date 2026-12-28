@@ -1,6 +1,10 @@
 import type { ActiveReading, CardSelection } from "../shared/reading";
 import { buildCompanionPrompt } from "./companion-prompt";
+import { buildUnifiedSynthesisContext } from "../lib/unified-synthesis";
+import { buildSpreadSynthesisContext } from "../lib/spread-synthesis";
 import { invokeLLM } from "./_core/llm";
+
+type CompanionTurn = { role: "user" | "assistant"; content: string };
 
 const POSITION_BATCH_SIZE = 3;
 const STAGE_MAX_TOKENS = 1500;
@@ -24,7 +28,7 @@ function responseText(result: Awaited<ReturnType<typeof invokeLLM>>): string {
   return typeof content === "string" ? content.trim() : "";
 }
 
-function conversationContext(messages: CompanionMessage[]): string {
+function conversationContext(messages: CompanionTurn[]): string {
   return messages.slice(-4).map((message) => {
     const content = message.content.length > 6000 ? message.content.slice(-6000) : message.content;
     return (message.role === "user" ? "READER" : "NUMINOUS") + ": " + content;
@@ -34,7 +38,7 @@ function conversationContext(messages: CompanionMessage[]): string {
 async function interpretBatch(
   reading: ActiveReading,
   cards: CardSelection[],
-  messages: Array<{ role: "user" | "assistant"; content: string }>,
+  messages: CompanionTurn,
   batchNumber: number,
   totalBatches: number,
 ): Promise<string> {
@@ -44,12 +48,26 @@ async function interpretBatch(
     initialReading: reading.initialReading,
   };
   const system = [
-    buildCompanionPrompt(subset),
+    reading.method === "unified"
+      ? [
+          "You are a Numinous Path position analyst. This is an intermediate evidence-analysis stage, not the final reading.",
+          "Tarot is the primary witness in each supplied position. Interpret the actual card, position, orientation, mapped Shem angel, mapped King Wen hexagram, Kabbalah, and every eligible Nakshatra/decan/Manzil overlay as distinct but interacting evidence.",
+          "The consultation-level live I Ching cast is independent of the Tarot-to-hexagram crosswalk. Preserve the supplied primary figure, changing lines, and relating figure; do not recalculate or conflate them.",
+          "State the direct, specific message of every supplied Tarot position and each active correspondence. Explain why each appears in that position and what it contributes to the actual question. Preserve meaningful agreements and contradictions. Never invent missing correspondences or circumstances.",
+          "The Tarot–angel and Tarot–hexagram pairings are Numinous interpretive crosswalks, not universal historical attributions. Nakshatra, decan, and Manzil are overlays only on eligible numbered Minor Arcana Two through Ten. No chakras.",
+          "Return substantive but compact evidence notes, retaining every position label. Do not write the final whole-spread reading, list generic dictionary meanings, or mention internal stages.",
+          "Original question: " + (reading.intention || "No question supplied; do not invent one."),
+          "Spread: " + reading.spreadName,
+          buildUnifiedSynthesisContext(subset),
+          buildSpreadSynthesisContext(subset),
+        ].join("\n\n")
+      : buildCompanionPrompt(subset),
     "STAGED INTERPRETATION — POSITION ANALYSIS, NOT THE FINAL READING",
-    "Analyze only the supplied positions in this batch. For every position, state the exact card or cast's direct message, its position-specific meaning, orientation, and the strongest relevance to the reader's original question. For Unified Oracle, interpret the mapped Shem angel, mapped King Wen hexagram, supplied Kabbalah, and every eligible Nakshatra/decan/Manzil overlay alongside the Tarot card. Preserve the consultation-wide live I Ching cast exactly and distinguish it from mapped hexagrams. Do not invent missing evidence. Do not write the final whole-spread reading, generic card dictionary entries, headings for the reader, or unrelated possibilities.",
-    "Return concise but substantive evidence notes that preserve each symbol's distinct contribution and any tension or agreement visible within this batch. These notes will be supplied to the final synthesis stage.",
+    "Analyze only the supplied positions in this batch. State the exact symbol's direct message, position-specific meaning, orientation, and strongest relevance to the reader's question. Do not invent missing evidence.",
+    "Return concise but substantive evidence notes preserving each symbol's distinct contribution and any tension or agreement. Do not write the final whole-spread reading.",
     "This is analysis batch " + batchNumber + " of " + totalBatches + ".",
-  ].join("\n\n");
+    reading.initialReading ? "Saved reading source note: " + reading.initialReading.slice(0, 4500) : "",
+  ].filter(Boolean).join("\n\n");
 
   const result = await invokeLLM({
     model: modelName(),
@@ -76,7 +94,7 @@ async function interpretBatch(
  */
 export async function runStagedCompanionReply(
   reading: ActiveReading,
-  messages: CompanionMessage[],
+  messages: CompanionTurn[],
 ): Promise<{ message: string; stages: number }> {
   const liveCast = reading.method === "unified"
     ? reading.cards.filter((entry) => entry.position.startsWith("I Ching"))
