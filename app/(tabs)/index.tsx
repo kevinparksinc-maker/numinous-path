@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { NUMINOUS_READING_INSTRUCTION } from "@/lib/reading-voice";
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { router } from "expo-router";
@@ -85,7 +84,7 @@ export default function PathScreen() {
     try {
       const result = await companion.mutateAsync({
         reading: active,
-        messages: [{ role: "user", content: NUMINOUS_READING_INSTRUCTION }],
+        messages: [{ role: "user", content: "Interpret the complete saved reading now. Give the integrated message in the required Numinous voice; do not repeat the instructions or recite the metadata." }],
       });
       if (!result.message?.trim()) throw new Error("AI returned an empty reading");
       const completed = { ...active, initialReading: result.message };
