@@ -47,6 +47,8 @@ describe("staged Companion orchestration", () => {
     expect(payloads[2].messages[0].content).toContain("FINAL SYNTHESIS");
     expect(payloads[2].messages[0].content).toContain("POSITIONAL INTELLIGENCE");
     expect(payloads[2].messages[0].content).toContain("WHOLE-SPREAD RELATIONSHIP ANALYSIS");
+    expect(payloads[2].messages[0].content).toContain("COMPLETE TAROT-GENERATED I CHING LINE REGISTER");
+    expect(payloads[2].messages[0].content).toContain("Group 1 (partial)");
     expect(payloads[2].messages[0].content).toContain("Tarot · Direction");
     expect(payloads[2].messages[0].content).toContain("reinforce, contradict, qualify");
     expect(payloads[2].messages[1].content).toContain("POSITION EVIDENCE 1");
