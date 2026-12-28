@@ -10,13 +10,12 @@ import type { ReadingMethod } from "@/shared/reading";
 import { castIChingReading } from "@/lib/iching";
 import { ANGELIC_WISDOM_DECK, angelCardContext, drawAngelCards, findAngelCard } from "@/shared/angelic-wisdom";
 import { buildTarotFallback, buildLunarMansionFallback } from "@/lib/tarot-fallback";
-import { getLunarMansionCard, LUNAR_MANSION_DECK, NAKSHATRA_CANON } from "@/shared/lunar-mansion";
+import { getLunarMansionCard, LUNAR_MANSION_DECK } from "@/shared/lunar-mansion";
 import { setActiveReading } from "@/lib/active-reading-store";
 import { stopSpeech, toggleSpeech } from "@/lib/speech";
 import { drawCards, TAROT_DECK, TAROT_SPREADS, type TarotSpread } from "@/lib/tarot-spreads";
 import { trpc } from "@/lib/trpc";
 import { getUnifiedCardCorrespondence, getUnifiedCrosswalkNote } from "@/lib/unified-crosswalk";
-import { getHexagramByNumber } from "@/lib/iching";
 import type { ActiveReading, CardSelection } from "@/shared/reading";
 
 type Stage = "home" | "intention" | "method" | "spread" | "custom-spread" | "draw-method" | "manual" | "reading";
