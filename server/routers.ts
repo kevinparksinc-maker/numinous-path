@@ -3,7 +3,6 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { invokeLLM } from "./_core/llm";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router } from "./_core/trpc";
-import { buildCompanionPrompt } from "./companion-prompt";
 import { runStagedCompanionReply } from "./companion-orchestrator";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
