@@ -7,11 +7,13 @@ export type UnifiedCardCorrespondence = {
   angelNumber: number;
   angelName: string;
   angelGroup: string;
+  angelThemes: string[];
   hexagramNumber: number;
   hexagramName: string;
   hexagramTitle: string;
   angelRepeat: boolean;
   hexagramRepeat: boolean;
+  rationale: string;
   provenance: "numinous-interpretive-crosswalk";
 };
 
@@ -65,11 +67,17 @@ export const UNIFIED_TAROT_CROSSWALK: UnifiedCardCorrespondence[] = TAROT_DECK.m
     angelNumber,
     angelName: angel.name,
     angelGroup: angel.group,
+    angelThemes: angel.themes,
     hexagramNumber,
     hexagramName: hexagram.name,
     hexagramTitle: hexagram.title,
     angelRepeat: (angelCounts.get(angelNumber) ?? 0) > 1,
     hexagramRepeat: (hexagramCounts.get(hexagramNumber) ?? 0) > 1,
+    rationale: [
+      ANGEL_REPEAT_NOTES[angelNumber] && (angelCounts.get(angelNumber) ?? 0) > 1 ? ANGEL_REPEAT_NOTES[angelNumber] : null,
+      HEXAGRAM_REPEAT_NOTES[hexagramNumber] && (hexagramCounts.get(hexagramNumber) ?? 0) > 1 ? HEXAGRAM_REPEAT_NOTES[hexagramNumber] : null,
+      "The Tarot archetype remains primary; the Shem angel contributes a virtue/quality lens and the hexagram contributes a situational-change lens. Compare their themes in the exact spread position rather than assuming they are identical.",
+    ].filter(Boolean).join(" "),
     provenance: "numinous-interpretive-crosswalk",
   };
 });
@@ -97,12 +105,5 @@ export function getUnifiedCrosswalkAudit() {
 
 export function getUnifiedCrosswalkNote(card: string): string {
   const entry = getUnifiedCardCorrespondence(card);
-  if (!entry) return "No Tarot crosswalk applies.";
-  const notes = [
-    ANGEL_REPEAT_NOTES[entry.angelNumber] && entry.angelRepeat ? ANGEL_REPEAT_NOTES[entry.angelNumber] : null,
-    HEXAGRAM_REPEAT_NOTES[entry.hexagramNumber] && entry.hexagramRepeat ? HEXAGRAM_REPEAT_NOTES[entry.hexagramNumber] : null,
-  ].filter(Boolean);
-  return notes.length
-    ? notes.join(" ")
-    : "This is a Numinous thematic association. Interpret the Tarot card, angel, and hexagram in their own symbolic language; do not claim a universal historical attribution.";
+  return entry?.rationale ?? "No Tarot crosswalk applies.";
 }
