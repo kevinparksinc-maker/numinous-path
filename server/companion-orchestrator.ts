@@ -3,6 +3,7 @@ import { buildCompanionPrompt } from "./companion-prompt";
 import { buildUnifiedSynthesisContext } from "../lib/unified-synthesis";
 import { buildSpreadSynthesisContext } from "../lib/spread-synthesis";
 import { invokeLLM } from "./_core/llm";
+import { invokeGemini } from "./gemini";
 
 type CompanionTurn = { role: "user" | "assistant"; content: string };
 
@@ -147,6 +148,18 @@ export async function runStagedCompanionReply(
   reading: ActiveReading,
   messages: CompanionTurn[],
 ): Promise<{ message: string; stages: number }> {
+  // Gemini first: the whole reading in one call. Groq's staged path is the backup.
+  if (process.env.GEMINI_API_KEY) {
+    try {
+      const message = await invokeGemini([
+        { role: "system", content: buildCompanionPrompt(reading) },
+        ...messages,
+      ]);
+      return { message, stages: 1 };
+    } catch (error) {
+      console.warn("[Gemini] failed, using Groq:", error instanceof Error ? error.message : error);
+    }
+  }
   const preparedConversation = await prepareConversation(messages);
   const conversationMessages = preparedConversation.messages;
 
