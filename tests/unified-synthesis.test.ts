@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildUnifiedSynthesisContext, UNIFIED_SYNTHESIS_INSTRUCTION } from "../lib/unified-synthesis";
 import { buildCompanionPrompt } from "../server/companion-prompt";
+import { getKabbalahCard } from "../lib/kabbalah";
 import type { ActiveReading } from "../shared/reading";
 
 const reading: ActiveReading = {
@@ -71,4 +72,19 @@ describe("Unified Oracle seven-layer evidence synthesis", () => {
     expect(prompt).toContain("KABBALAH LAYER");
     expect(prompt).toContain("Hexagram 5: Xu — Waiting");
   });
+  it("keeps Hermetic Tarot correspondences distinct from non-Tarot symbols", () => {
+    expect(getKabbalahCard("The World")).toMatchObject({
+      layer: "path",
+      hebrewLetter: "Tav",
+      connection: "Yesod ↔ Malkuth",
+    });
+    expect(getKabbalahCard("Six of Cups")).toMatchObject({
+      layer: "sephirah",
+      sephirah: "Tiphareth",
+      world: "Briah (Creation)",
+    });
+    expect(getKabbalahCard("Queen of Swords")?.connection).toContain("Water");
+    expect(getKabbalahCard("Hexagram 11")).toBeNull();
+  });
+
 });
