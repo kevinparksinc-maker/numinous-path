@@ -100,4 +100,28 @@ describe("Numinous Path Groq companion", () => {
     expect(result.choices[0].message.content).toBe("Forge response.");
   });
 
+
+  it("sends low reasoning effort and JSON mode when requested", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        id: "chat-json", created: 0, model: "openai/gpt-oss-120b",
+        choices: [{ index: 0, message: { role: "assistant", content: '{"ok":true}' }, finish_reason: "stop" }],
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    await invokeLLM({
+      messages: [{ role: "user", content: 'Return JSON: {"ok":true}' }],
+      maxTokens: 3000,
+      responseFormat: { type: "json_object" },
+      reasoningEffort: "low",
+    });
+    const payload = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(payload.max_completion_tokens).toBe(3000);
+    expect(payload.response_format).toEqual({ type: "json_object" });
+    expect(payload.reasoning_effort).toBe("low");
+    expect(payload.include_reasoning).toBe(false);
+  });
+
 });
