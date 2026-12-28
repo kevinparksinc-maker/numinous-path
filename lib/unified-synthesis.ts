@@ -4,6 +4,7 @@ import { getLunarMansionCard } from "../shared/lunar-mansion";
 import { buildKabbalahContext } from "./kabbalah";
 import { getHexagramByNumber } from "./iching";
 import { getUnifiedCardCorrespondence, getUnifiedCrosswalkNote } from "./unified-crosswalk";
+import { chakraCardContext } from "./chakra-crosswalk";
 
 /**
  * Tarot-centered synthesis: every Tarot position activates a deterministic
@@ -21,6 +22,7 @@ Tarot is the shared 78-card backbone. Each Tarot card in its actual spread posit
 - A Nakshatra / decan / Arabic Manzil interval overlay only when the Tarot card is one of the 36 numbered Minor Arcana cards from Two through Ten.
 - The applicable supplied astrology/decan data for those same eligible numbered Minor Arcana cards.
 - The existing Hermetic Tree of Life correspondence for the Tarot card.
+- One deterministic primary chakra and any explicitly assigned secondary chakra lens, with rationale.
 
 The crosswalk covers all 72 canonical Shem angels across 78 Tarot cards, with six deliberate secondary placements, and all 64 King Wen hexagrams across 78 Tarot cards, with fourteen deliberate secondary placements. These Tarot–angel and Tarot–hexagram pairings are Numinous interpretive correspondences. They are not presented as universal historical attributions or as a replacement for each tradition's independent history. The six supplementary archangel cards in the Angel Tarot are not part of the numbered 72 and must never be counted as angels 73–78.
 
@@ -32,11 +34,14 @@ The mapped hexagram attached to a Tarot card and the consultation-level live cas
 NAKSHATRA / DECAN / MANAZIL ELIGIBILITY
 Do not draw an independent random Nakshatra in Unified Oracle. Nakshatra, decan, astrology and Arabic Manzil overlays apply only to numbered Minor Arcana Two through Ten, using the supplied exact 10-degree interval and actual overlap percentages. Do not attach these overlays to Aces, Tens, court cards or Major Arcana. These are derived symbolic overlays, not natal placements, current transits, live astronomical observations or additional independent draws. Preserve partial overlaps; never force a one-to-one mapping.
 
+CHAKRA LAYER
+For every Tarot card, include its deterministic Numinous chakra correspondence: primary center, any secondary center, and the card-specific rationale. Treat chakra symbolism as an interpretive energetic lens, not a medical or psychological diagnosis and not a universal historical Tarot attribution. Do not infer an individual's actual chakra condition or claim to measure energy. Use the chakra layer only where it adds meaning to the card's actual spread position.
+
 KABBALAH
 Use the supplied Hermetic Tree of Life mapping for each Tarot card: Major Arcana path and Hebrew letter, or Minor Arcana Sephirah and suit-world, including orientation. This is a Golden Dawn-style Western esoteric Tarot lens, not universal Jewish doctrine. Keep it distinct from the Shem angel sequence and from the I Ching; use it to illuminate the actual card and spread relationship only where it contributes meaning.
 
 SYNTHESIS AND DELIVERY
-Apply the full fourteen-part Numinous master interpretation method to the actual Tarot positions and every supplied layer. The Tarot card's position and message remain primary; the angel and mapped hexagram add distinct lenses; the live I Ching cast contributes the consultation-wide movement; eligible overlays and Kabbalah deepen the reading only where applicable. Identify real convergence, tension, contradiction, complementarity, development and emergent meaning. Preserve each tradition's symbolism and doctrinal boundaries. Do not invent correspondences, circumstances, private motives, event predictions, dates or certainty. Do not repeat mini-readings or recite technical metadata.
+Apply the full fourteen-part Numinous master interpretation method to the actual Tarot positions and every supplied layer. The Tarot card's position and message remain primary; the angel and mapped hexagram add distinct lenses; the live I Ching cast contributes the consultation-wide movement; the mapped chakra adds an energetic-symbolic lens; eligible overlays and Kabbalah deepen the reading only where applicable. Identify real convergence, tension, contradiction, complementarity, development and emergent meaning. Preserve each tradition's symbolism and doctrinal boundaries. Do not invent correspondences, circumstances, private motives, event predictions, dates or certainty. Do not repeat mini-readings or recite technical metadata.
 
 Deliver one continuous, natural message in the voice required by NUMINOUS_READING_INSTRUCTION: no report-style headings, bullets, numbered sections, or separate system chapters. State the direct message of every relevant Tarot position, mapped angel, mapped hexagram, changing line, relating hexagram and eligible overlay in context, then flow into the whole-spread synthesis. Say each meaningful thing once. Do not name technical correspondences merely to display them; explain what they mean together in the reader's actual question.`;
 function findCard(cards: CardSelection[], prefix: string): CardSelection | undefined {
@@ -72,6 +77,7 @@ function tarotPositionEvidence(entry: CardSelection): string {
     "Card: " + entry.card + " (" + orientation + ").",
     mappedAngel,
     mappedHexagram,
+    "CHAKRA CORRESPONDENCE:\n" + chakraCardContext(entry.card),
     "Crosswalk note: " + getUnifiedCrosswalkNote(entry.card),
     overlay,
   ].join("\n");
