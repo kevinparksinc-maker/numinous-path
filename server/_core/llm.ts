@@ -85,7 +85,7 @@ export type InvokeResult = {
     index: number;
     message: {
       role: Role;
-      content: string | Array<TextContent | ImageContent | FileContent>;
+      content: string | Array<TextContent | ImageContent | FileContent> | null;
       tool_calls?: ToolCall[];
     };
     finish_reason: string | null;
@@ -170,7 +170,7 @@ const normalizeMessage = (message: Message) => {
 const normalizeToolChoice = (
   toolChoice: ToolChoice | undefined,
   tools: Tool[] | undefined,
-): "none" | "auto" | ToolChoiceExplicit | undefined => {
+): "none" | "auto" | "required" | ToolChoiceExplicit | undefined => {
   if (!toolChoice) return undefined;
 
   if (toolChoice === "none" || toolChoice === "auto") {
@@ -181,17 +181,9 @@ const normalizeToolChoice = (
     if (!tools || tools.length === 0) {
       throw new Error("tool_choice 'required' was provided but no tools were configured");
     }
-
-    if (tools.length > 1) {
-      throw new Error(
-        "tool_choice 'required' needs a single tool or specify the tool name explicitly",
-      );
-    }
-
-    return {
-      type: "function",
-      function: { name: tools[0].function.name },
-    };
+    // Both providers support forcing the model to choose from the supplied tool set.
+    // Do not arbitrarily select the first tool when several tools are available.
+    return "required";
   }
 
   if ("name" in toolChoice) {
@@ -256,6 +248,9 @@ const normalizeResponseFormat = ({
 };
 
 const RETRY_MAX_RETRIES = 4;
+
+const isRetryableStatus = (status: number): boolean =>
+  status === 408 || status === 409 || status === 425 || status === 429 || status >= 500;
 const RETRY_BASE_DELAY_MS = 500;
 const RETRY_MAX_DELAY_MS = 30_000;
 
@@ -288,7 +283,7 @@ const fetchWithBackoff = async (url: string, init: FetchInit): Promise<Response>
   for (let attempt = 0; attempt <= RETRY_MAX_RETRIES; attempt++) {
     try {
       const response = await fetch(url, init);
-      if (response.ok || attempt === RETRY_MAX_RETRIES) {
+      if (!isRetryableStatus(response.status) || attempt === RETRY_MAX_RETRIES) {
         return response;
       }
 
@@ -380,13 +375,27 @@ async function invokeGroq(params: InvokeParams): Promise<InvokeResult> {
     throw new Error(`GROQ_REQUEST_FAILED: status=${response.status} code=${providerCode}`);
   }
   const result = (await response.json()) as InvokeResult;
-  const answer = result.choices?.[0]?.message?.content;
-  if (typeof answer !== "string" || !answer.trim()) throw new Error("GROQ_EMPTY_RESPONSE: The companion received no text.");
+  const assistantMessage = result.choices?.[0]?.message;
+  const answer = assistantMessage?.content;
+  const hasToolCalls = Array.isArray(assistantMessage?.tool_calls) && assistantMessage.tool_calls.length > 0;
+  // Tool-call turns legitimately have null/empty text content. Preserve them for
+  // callers that implement a tool execution loop instead of treating them as failures.
+  if (!hasToolCalls && (typeof answer !== "string" || !answer.trim())) {
+    throw new Error("GROQ_EMPTY_RESPONSE: The companion received no text or tool call.");
+  }
   return result;
 }
 
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
-  if (ENV.aiPrimaryProvider === "groq" || ENV.groqApiKey) return invokeGroq(params);
+  const configuredProvider = ENV.aiPrimaryProvider?.trim().toLowerCase();
+  // An explicit provider setting always wins. When unset, retain the existing
+  // deployment behavior: use Groq when its key is present, otherwise use Forge.
+  if (configuredProvider === "groq" || (!configuredProvider && ENV.groqApiKey)) {
+    return invokeGroq(params);
+  }
+  if (configuredProvider && !["forge", "manus"].includes(configuredProvider)) {
+    throw new Error(`AI_PROVIDER_UNSUPPORTED: Unsupported AI_PRIMARY_PROVIDER "${configuredProvider}".`);
+  }
   assertApiKey();
 
   const {
@@ -455,8 +464,8 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   });
 
   if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`LLM invoke failed: ${response.status} ${response.statusText} – ${errorText}`);
+    // Do not echo provider response bodies: they may contain prompt or request data.
+    throw new Error(`LLM invoke failed: ${response.status} ${response.statusText}`);
   }
 
   return (await response.json()) as InvokeResult;
@@ -487,10 +496,7 @@ export async function listLLMModels(): Promise<ModelsResponse> {
   });
 
   if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(
-      `List LLM models failed: ${response.status} ${response.statusText} – ${errorText}`,
-    );
+    throw new Error(`List LLM models failed: ${response.status} ${response.statusText}`);
   }
 
   return (await response.json()) as ModelsResponse;
