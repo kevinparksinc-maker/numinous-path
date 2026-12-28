@@ -38,7 +38,7 @@ function conversationContext(messages: CompanionTurn[]): string {
 async function interpretBatch(
   reading: ActiveReading,
   cards: CardSelection[],
-  messages: CompanionTurn,
+  messages: CompanionTurn[],
   batchNumber: number,
   totalBatches: number,
 ): Promise<string> {
