@@ -1,7 +1,7 @@
 import type { ActiveReading, CardSelection } from "../shared/reading";
 
 function purposeFor(position: string, spreadDescription: string): string {
-  const label = position.replace(/^Tarot\\s*[·:]\\s*/i, "").trim();
+  const label = position.replace(/^Tarot\s*[·:]\s*/i, "").trim();
   const value = label.toLowerCase();
   const rules: Array<[RegExp, string]> = [
     [/past|behind|preced|origin|root|foundation|formative|what has been carried/, "Investigate the history, originating condition, or accumulated influence that has shaped the matter. Distinguish what is still active from what is merely background."],
@@ -19,40 +19,40 @@ function purposeFor(position: string, spreadDescription: string): string {
     [/advice|guidance|counsel|action|step|practice|what to do|way forward|how to work/, "Translate the symbol into the specific conduct, decision, practice, or next step relevant to this spread. Make the advice answer the original question."],
     [/timing|when|ripen|premature|patience|opening/, "Assess readiness, sequence, and conditions for action. Avoid inventing a calendar date unless the method supplies one."],
     [/lesson|meaning|virtue|integration|what must be faced|what to cultivate|what to release/, "Identify the central lesson, responsibility, or integration this position asks the reader to recognize."],
-    [/begin|seed|opening|first|day \\d+/, "Read this as the opening phase of the sequence and establish the tone or first development that later positions build upon."],
+    [/begin|seed|opening|first|day \d+/, "Read this as the opening phase of the sequence and establish the tone or first development that later positions build upon."],
     [/middle|pivot|turning|threshold|transition|change/, "Read this as a transition or pivot. Explain what changes here and how it connects the preceding and following positions."],
     [/end|final|lasting|harvest|integration|culmination/, "Read this as the closing or integrating phase. Explain what the earlier positions lead toward and what is carried forward."],
   ];
   const match = rules.find(([pattern]) => pattern.test(value));
-  return match?.[1] ?? "Treat the exact position label as the question this symbol must answer. Use the spread's stated purpose to define its scope; do not replace it with a generic card meaning or invent a role the label does not support.";
+  return match?.[1] ?? "Treat the exact position label as the question this symbol must answer. Spread purpose: " + spreadDescription + " Do not replace it with a generic card meaning or invent a role the label does not support.";
 }
 
 export function buildPositionIntelligenceContext(reading: ActiveReading, cards: CardSelection[] = reading.cards): string {
   const spreadDescription = reading.spreadDescription?.trim() || "No separate spread description was supplied; use the spread name and exact position labels as the structural guide.";
   const positions = cards.filter((entry) => !entry.position.startsWith("I Ching · Consultation-wide live cast"));
   const definitions = positions.map((entry, index) => {
-    const label = entry.position.replace(/^Tarot\\s*[·:]\\s*/i, "").trim();
+    const label = entry.position.replace(/^Tarot\s*[·:]\s*/i, "").trim();
     return [
       (index + 1) + ". POSITION: " + entry.position,
       "Position purpose: " + purposeFor(label, spreadDescription),
       "Interpretation requirement: explain why this exact card/symbol answers this exact position in this spread, and what it contributes that the other positions do not.",
-    ].join("\\n");
+    ].join("\n");
   });
   return [
     "POSITIONAL INTELLIGENCE — REQUIRED FOR EVERY POSITION",
     "Spread: " + reading.spreadName,
     "Spread description and intended investigative scope: " + spreadDescription,
     "The position label is not decorative metadata. It defines the investigative question assigned to that card. Interpret the card through that question first, then use its general symbolism only to clarify the position-specific answer.",
-    definitions.join("\\n\\n"),
+    definitions.join("\n\n"),
     "Do not silently rename, merge, skip, or swap positions. If a label is ambiguous, state the narrowest defensible reading supported by the label and spread description rather than inventing a backstory.",
-  ].join("\\n\\n");
+  ].join("\n\n");
 }
 
 export function buildRelationshipAnalysisInstruction(reading: ActiveReading, cards: CardSelection[]): string {
   const positions = cards.filter((entry) => !entry.position.startsWith("I Ching · Consultation-wide live cast"));
   const register = positions.map((entry, index) =>
     (index + 1) + ". " + entry.position + " — " + entry.card + (entry.reversed ? " (reversed)" : "")
-  ).join("\\n");
+  ).join("\n");
   return [
     "WHOLE-SPREAD RELATIONSHIP ANALYSIS — ALL POSITIONS MUST BE CONSIDERED",
     "Spread: " + reading.spreadName + ". Purpose: " + (reading.spreadDescription || "Use the position labels as the spread's structural guide."),
@@ -64,5 +64,5 @@ export function buildRelationshipAnalysisInstruction(reading: ActiveReading, car
     "Look for repeated motifs, suits, ranks, elements, numbers, figures, themes, changing lines, or correspondences where the divination system supports them. Distinguish meaningful patterns from coincidence; never invent correspondences.",
     "For comparison spreads, compare the alternatives symmetrically. For relationship spreads, distinguish each side from the shared dynamic. For advice/outcome positions, show how earlier positions justify or complicate the guidance.",
     "Return a compact but substantive relationship map that preserves exact position labels, key agreements, key tensions, the spread's overall movement, and what the pattern means for the original question. Do not write the final reading yet.",
-  ].join("\\n\\n");
+  ].join("\n\n");
 }
