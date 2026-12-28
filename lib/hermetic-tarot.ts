@@ -3,6 +3,20 @@ import { getLunarMansionCard } from "../shared/lunar-mansion";
 import type { CardSelection, TarotIChingLine } from "../shared/reading";
 import { getHexagramByPattern } from "./iching";
 
+const HERMETIC_NAME_OVERRIDES: Record<string, string> = {
+  "The Fool": "The Foolish Man",
+  "The World": "The Universe",
+  "Page of Wands": "Princess of Wands",
+  "Page of Cups": "Princess of Cups",
+  "Page of Swords": "Princess of Swords",
+  "Page of Pentacles": "Princess of Pentacles",
+};
+
+/** Hermetic deck-facing titles while preserving stable stored Tarot card IDs. */
+export function getHermeticTarotDisplayName(card: string): string {
+  return HERMETIC_NAME_OVERRIDES[card] ?? card;
+}
+
 export type HermeticShemPair = {
   decanCard: string;
   sign: string;
@@ -128,7 +142,7 @@ export function buildHermeticTarotContext(cards: CardSelection[]): string {
     const pair = getHermeticShemPair(card.card);
     const line = card.ichingLine;
     return [
-      card.position + ": " + card.card,
+      card.position + ": " + card.card + " (Hermetic deck title: " + getHermeticTarotDisplayName(card.card) + ")",
       pair
         ? "Hermetic decan: " + pair.sign + " decan " + pair.decan + " (" + pair.longitudeStart + "°–" + pair.longitudeEnd + "°); day/night Shem angels: " + pair.angels.map((angel) => angel.name + " (#" + angel.number + ", " + angel.group + ")").join(" and ") + "."
         : "No 36-decan Shem pair is assigned to this card; do not invent one.",
