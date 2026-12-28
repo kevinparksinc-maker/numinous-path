@@ -181,6 +181,10 @@ export default function PathScreen() {
   };
 
   const designCustomSpread = async () => {
+    // Unified Oracle currently uses its fixed four-witness composition; its
+    // custom-spread workflow is intentionally not exposed until multi-witness
+    // position casting is implemented.
+    if (method === "unified") return;
     try {
       const design = await spreadDesigner.mutateAsync({ question: intention.trim(), method });
       setCustomSpreadName(design.name);
