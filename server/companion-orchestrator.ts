@@ -97,7 +97,7 @@ async function interpretBatch(
   const subset: ActiveReading = {
     ...reading,
     cards,
-    initialReading: reading.initialReading,
+    initialReading: "",
   };
   const system = [
     reading.method === "unified"
@@ -118,7 +118,6 @@ async function interpretBatch(
     "Analyze only the supplied positions in this batch. State the exact symbol's direct message, position-specific meaning, orientation, and strongest relevance to the reader's question. Do not invent missing evidence.",
     "Return concise but substantive evidence notes preserving each symbol's distinct contribution and any tension or agreement. Do not write the final whole-spread reading.",
     "This is analysis batch " + batchNumber + " of " + totalBatches + ".",
-    reading.initialReading ? "Saved reading source note: " + reading.initialReading.slice(0, 4500) : "",
   ].filter(Boolean).join("\n\n");
 
   const result = await invokeLLM({
