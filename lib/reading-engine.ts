@@ -1,7 +1,7 @@
 import { castIChingReading } from "./iching";
 import { angelCardContext, drawAngelCards } from "../shared/angelic-wisdom";
 
-export type ReadingMethod = "tarot" | "iching" | "lunar" | "angelic" | "unified";
+export type ReadingMethod = "tarot" | "iching" | "lunar" | "angelic";
 
 export type Reading = {
   id: string;
