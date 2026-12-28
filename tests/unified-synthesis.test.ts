@@ -29,7 +29,7 @@ describe("Hermetic Tarot-centered Unified Oracle synthesis", () => {
   it("activates the day/night Shem pair for eligible decanic Minor Arcana", () => {
     const context = buildUnifiedSynthesisContext(reading);
 
-    expect(context).toContain("TAROT POSITION COUNT: 6");
+    expect(context).toContain("Tarot position count: 6");
     expect(context).toContain("Tarot · Core condition: Three of Wands");
     expect(context).toContain("Hermetic decan: Aries decan 2");
     expect(context).toContain("Sitael (#3");
@@ -57,7 +57,7 @@ describe("Hermetic Tarot-centered Unified Oracle synthesis", () => {
     expect(context).toContain("Arabic Manzil overlaps:");
     expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("KABBALAH AND OTHER ELIGIBLE OVERLAYS");
     expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("Nakshatra, decan, astrology, and Arabic Manzil overlays");
-    expect(UNIFIED_SYNTHESIS_INSTRUCTION).not.toContain("chakra");
+    expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("Do not add chakras.");
   });
 
   it("includes Hermetic Kabbalah for Tarot cards and keeps it separate from the I Ching", () => {
