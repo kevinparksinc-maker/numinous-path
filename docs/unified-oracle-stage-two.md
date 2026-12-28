@@ -92,3 +92,10 @@ It must:
 - Existing Tarot, I Ching, Angelic Wisdom, and Lunar Mansion modes continue to work unchanged.
 - Type-check, automated tests, and production build pass before merge.
 - No change is made to The Absolute repository or deployment.
+
+
+## Angel metadata provenance
+
+The canonical 72-name sequence remains the repository's existing Shem index. Short angel-theme summaries are paraphrased from one published reference, Archan Publishing's [72 Shemhamphorasch Angels](https://www.archan-publishing.com/angels_and_archangels/72_Shemhamphorasch_Angels.html), updated December 2025. Names and attributions vary among sources; the summaries are interpretive reference themes, not guaranteed powers or universal doctrine.
+
+A separate Tarot reference, Benebell Wen's [72 Shem Angels Reference Handout](https://benebellwen.com/wp-content/uploads/2020/11/the-72-shem-angels-reference-handouot.pdf), describes a traditional Ace-through-Nine Minor Arcana scheme in which upright and reversed dignities correspond to different angels. Numinous's full-78-card one-angel-per-card crosswalk is a distinct editorial extension; it must not be misrepresented as that historical scheme.
