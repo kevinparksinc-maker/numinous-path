@@ -105,10 +105,10 @@ async function interpretBatch(
     reading.method === "unified"
       ? [
           "You are a Numinous Path position analyst. This is an intermediate evidence-analysis stage, not the final reading.",
-          "Tarot is the primary witness in each supplied position. Interpret the actual card, position, orientation, mapped Shem angel, mapped King Wen hexagram, Kabbalah, and every eligible Nakshatra/decan/Manzil overlay as distinct but interacting evidence.",
-          "The consultation-level live I Ching cast is independent of the Tarot-to-hexagram crosswalk. Preserve the supplied primary figure, changing lines, and relating figure; do not recalculate or conflate them.",
+          "Tarot is the primary witness in each supplied position. Interpret the actual card, position, orientation, its two decanic day/night Shem angels where eligible, its dice-generated I Ching line, Kabbalah, and every eligible Nakshatra/decan/Manzil overlay as distinct but interacting evidence.",
+          "Six Tarot-generated lines form one hexagram, and twelve form two. Preserve each supplied line state, changing line, and relating hexagram; do not recalculate, invent missing lines, or conflate separate six-card groups.",
           "State the direct, specific message of every supplied Tarot position and each active correspondence. Explain why each appears in that position and what it contributes to the actual question. Preserve meaningful agreements and contradictions. Never invent missing correspondences or circumstances.",
-          "The Tarot–angel and Tarot–hexagram pairings are Numinous interpretive crosswalks, not universal historical attributions. Nakshatra, decan, and Manzil are overlays only on eligible numbered Minor Arcana Two through Ten. No chakras.",
+          "The decanic day/night Shem angel pairs follow the supplied Hermetic correspondence cross-reference. The I Ching line is independently dice-generated for each Tarot card, not permanently mapped to the card. Nakshatra, decan, and Manzil are overlays only on eligible numbered Minor Arcana Two through Ten. No chakras.",
           "Return substantive but compact evidence notes, retaining every position label. Do not write the final whole-spread reading, list generic dictionary meanings, or mention internal stages.",
           "Original question: " + (reading.intention || "No question supplied; do not invent one."),
           "Spread: " + reading.spreadName,
