@@ -5,11 +5,12 @@ import { buildUnifiedSynthesisContext, UNIFIED_SYNTHESIS_INSTRUCTION } from "../
 import { NUMINOUS_READING_INSTRUCTION } from "../lib/reading-voice";
 import type { ActiveReading } from "../shared/reading";
 
-export function buildCompanionPrompt(reading: ActiveReading) {
-  const cardContext = reading.cards
+export function buildCompanionPrompt(reading: ActiveReading, options: { includeEvidence?: boolean } = {}) {
+  const includeEvidence = options.includeEvidence !== false;
+  const cardContext = includeEvidence ? reading.cards
     .map((entry) => entry.position + ": " + entry.card + (entry.reversed ? " (reversed)" : "") + (reading.method === "lunar" ? "\n  " + lunarMansionContext(entry.card) : reading.method === "angelic" ? "\n  " + angelCardContext(entry.card) : ""))
-    .join("\n");
-  const synthesisContext = buildSpreadSynthesisContext(reading);
+    .join("\n") : "";
+  const synthesisContext = includeEvidence ? buildSpreadSynthesisContext(reading) : "";
 
   return [
     NUMINOUS_READING_INSTRUCTION,
@@ -37,10 +38,12 @@ export function buildCompanionPrompt(reading: ActiveReading) {
       "Interpret each angel by its identity, traditional name and available Kabbalistic choir grouping. Explain the angel's specific message in the assigned position and how it narrows the actual question. Do not substitute generic angelic reassurance. Do not invent sigils, divine names, offices, planetary or zodiac correspondences, or quotations from McHenry's guidebook. Transliteration and historical correspondences vary; distinguish the broad Shem tradition from deck-specific details that have not been verified. Treat any extra angels added in future as a clearly separate supplementary collection, never as replacements or additions to the canonical 72.",
       "This is symbolic interpretation, not verified fact or guaranteed prediction. Make the strongest precise interpretation supported by the angel identity, position, question and surrounding cards, then state what remains uncertain."
     ] : []),
-    "Cards and positions:",
-    cardContext,
-    synthesisContext,
-    ...(reading.method === "unified" ? [buildUnifiedSynthesisContext(reading)] : []),
-    "Previous reading (may contain interpretation errors; use as context, not as unquestionable authority): " + reading.initialReading.slice(0, 4500),
+    ...(includeEvidence ? [
+      "Cards and positions:",
+      cardContext,
+      synthesisContext,
+      ...(reading.method === "unified" ? [buildUnifiedSynthesisContext(reading)] : []),
+      "Previous reading (may contain interpretation errors; use as context, not as unquestionable authority): " + reading.initialReading.slice(0, 4500),
+    ] : []),
   ].filter(Boolean).join("\n");
 }
