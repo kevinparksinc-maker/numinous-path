@@ -89,7 +89,7 @@ export const appRouter = router({
           return { name, description, positions };
         } catch (error) {
           const detail = error instanceof Error ? error.message : "";
-          const code = detail.includes("NOT_CONFIGURED") || detail.includes("not configured") ? "AI_NOT_CONFIGURED" : detail.includes("RATE_LIMITED") ? "AI_RATE_LIMITED" : detail.includes("SPREAD_DESIGN") ? "AI_SPREAD_DESIGN_FAILED" : "AI_PROVIDER_ERROR";
+          const code = detail.includes("NOT_CONFIGURED") || detail.includes("not configured") ? "AI_NOT_CONFIGURED" : detail.includes("GROQ_INPUT_TOO_LARGE") ? "AI_INPUT_TOO_LARGE" : detail.includes("RATE_LIMITED") ? "AI_RATE_LIMITED" : detail.includes("SPREAD_DESIGN") ? "AI_SPREAD_DESIGN_FAILED" : "AI_PROVIDER_ERROR";
           // Capture a bounded diagnostic (provider code/status or parser message),
           // but never log the prompt, question, or generated reading content.
           const diagnostic = detail
@@ -104,6 +104,7 @@ export const appRouter = router({
           const messages: Record<string, string> = {
             AI_NOT_CONFIGURED: "AI_NOT_CONFIGURED: Numinous needs its AI provider configured.",
             AI_RATE_LIMITED: "AI_RATE_LIMITED: The AI usage limit was reached. Please retry later.",
+            AI_INPUT_TOO_LARGE: "AI_INPUT_TOO_LARGE: This request exceeds Groq’s per-request token budget. Reduce the amount of context and retry.",
             AI_SPREAD_DESIGN_FAILED: "AI_SPREAD_DESIGN_FAILED: Numinous could not produce a valid spread. Please try again or write the positions yourself.",
             AI_PROVIDER_ERROR: "AI_PROVIDER_ERROR: The spread could not be designed. Please try again.",
           };
@@ -133,7 +134,7 @@ export const appRouter = router({
         try {
           const response = await invokeLLM({
             model: process.env.GROQ_API_KEY ? (process.env.GROQ_MODEL || "openai/gpt-oss-120b") : "claude-sonnet-4-6",
-            maxTokens: input.messages.length === 1 ? 4000 : 1500,
+            maxTokens: input.messages.length === 1 ? 1000 : 1500,
             messages: [
               { role: "system", content: buildCompanionPrompt(input.reading) },
               ...input.messages.slice(-4).map(message => ({ ...message, content: message.content.slice(0, 1500) })),
@@ -148,6 +149,7 @@ export const appRouter = router({
           const detail = error instanceof Error ? error.message : "";
           const code =
             detail.includes("GROQ_NOT_CONFIGURED") || detail.includes("not configured") ? "AI_NOT_CONFIGURED" :
+            detail.includes("GROQ_INPUT_TOO_LARGE") ? "AI_INPUT_TOO_LARGE" :
             detail.includes("GROQ_AUTH_FAILED") ? "AI_AUTH_FAILED" :
             detail.includes("GROQ_RATE_LIMITED") ? "AI_RATE_LIMITED" :
             detail.includes("GROQ_TIMEOUT") ? "AI_TIMEOUT" :
@@ -161,6 +163,7 @@ export const appRouter = router({
           });
           const userMessages: Record<string,string> = {
             AI_NOT_CONFIGURED: "AI_NOT_CONFIGURED: Numinous Path needs GROQ_API_KEY in Render environment settings.",
+            AI_INPUT_TOO_LARGE: "AI_INPUT_TOO_LARGE: This reading is too large for Groq’s current token budget. The cards are safe; reduce the request context and retry.",
             AI_AUTH_FAILED: "AI_AUTH_FAILED: The Groq API key was rejected. Check the key in Render.",
             AI_RATE_LIMITED: "AI_RATE_LIMITED: Groq's usage limit was reached. Please retry later.",
             AI_TIMEOUT: "AI_TIMEOUT: Groq took too long. Your reading remains saved.",
