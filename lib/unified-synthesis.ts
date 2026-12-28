@@ -26,7 +26,7 @@ SYNTHESIS RULES
 - Do not give each system an equal amount of prose merely for symmetry. Give each source the weight its actual evidence deserves.
 - Do not repeat four separate mini-readings and call that synthesis. Explain what becomes visible only when the four perspectives are considered together.
 - Preserve contradictions, uncertainty, and the limits of the evidence. Do not manufacture certainty, prediction, causal links, or spiritual authority.
-- End with one coherent conclusion that answers the question as specifically as the symbols allow. Distinguish the strongest shared message from secondary possibilities and what remains indeterminate.`;
+- End with one coherent conclusion that answers the question as specifically as the symbols allow. Distinguish the strongest shared message from secondary possibilities and what remains indeterminate.\n\nOUTPUT STANDARD\nLead with the integrated message, not four isolated readings. Then explain the strongest convergence, any meaningful tension or contradiction, and what each tradition adds to the combined picture. Close with a concise synthesis and grounded discernment. Use headings only when they clarify the reading; do not force a section when the evidence does not support it.`;
 
 function findCard(cards: CardSelection[], prefix: string): CardSelection | undefined {
   return cards.find((entry) => entry.position.startsWith(prefix));
