@@ -151,7 +151,7 @@ export function buildTarotIChingGroupContext(cards: CardSelection[]): string {
 }
 
 export function buildHermeticTarotContext(cards: CardSelection[]): string {
-  const tarotCards = cards.filter((card) => card.ichingLine || getHermeticShemPair(card.card));
+  const tarotCards = cards.filter((card) => !card.position.startsWith("I Ching") && !card.position.startsWith("Angelic Wisdom"));
   const cardEvidence = tarotCards.map((card) => {
     const pair = getHermeticShemPair(card.card);
     const line = card.ichingLine;
