@@ -51,16 +51,14 @@ describe("Tarot-centered Unified Oracle synthesis", () => {
     expect(context).toContain("live I Ching cast is an independent consultation-level event");
   });
 
-  it("applies Nakshatra, decan, and Manzil overlays only to eligible Two–Ten Minor Arcana", () => {
+  it("keeps Unified Oracle scoped to the four intended traditions", () => {
     const context = buildUnifiedSynthesisContext(reading);
-
-    expect(context).toContain("ELIGIBLE MINOR-ARCANA OVERLAYS");
-    expect(context).toContain("Aries");
-    expect(context).toContain("Nakshatra interval overlaps");
-    expect(context).toContain("Arabic Manzil interval overlaps");
-    expect(context).toContain("NAKSHATRA / DECAN / MANAZIL: Not applicable");
-    expect(context).not.toContain("INDEPENDENTLY DRAWN NAKSHATRA");
-    expect(context).not.toContain("No independent Nakshatra");
+    expect(context).toContain("KABBALAH LAYER");
+    expect(context).toContain("Shem angel");
+    expect(context).toContain("Mapped King Wen hexagram");
+    expect(context).not.toContain("Nakshatra interval overlaps");
+    expect(context).not.toContain("Arabic Manzil interval overlaps");
+    expect(UNIFIED_SYNTHESIS_INSTRUCTION).not.toContain("NAKSHATRA / DECAN / MANAZIL");
   });
 
   it("includes Kabbalah for all Tarot cards without applying it to the I Ching cast", () => {
@@ -88,7 +86,7 @@ describe("Tarot-centered Unified Oracle synthesis", () => {
     expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("six deliberate secondary placements");
     expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("fourteen deliberate secondary placements");
     expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("Never replace the live cast with a mapped hexagram");
-    expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("Do not draw an independent random Nakshatra");
+    expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("Tarot is the shared 78-card backbone");
     expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("fourteen internal reasoning functions remain in force");
     expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("no report-style headings, bullets, numbered sections");
     expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("not presented as universal historical attributions");
