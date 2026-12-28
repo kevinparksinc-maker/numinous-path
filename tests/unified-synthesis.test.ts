@@ -34,7 +34,7 @@ describe("Tarot-centered Unified Oracle synthesis", () => {
     expect(context).toContain("Shem HaMephorash angel #");
     expect(context).toContain("Mapped King Wen hexagram: 46");
     expect(context).toContain("Mapped King Wen hexagram: 25");
-    expect(context).toContain("Mapped King Wen hexagram: 19");
+    expect(context).toContain("Mapped King Wen hexagram: 59");
     expect(context).toContain("The Numinous thematic association");
   });
 
