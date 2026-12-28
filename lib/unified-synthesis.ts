@@ -1,104 +1,108 @@
 import type { ActiveReading, CardSelection } from "../shared/reading";
 import { angelCardContext } from "../shared/angelic-wisdom";
-import { NAKSHATRA_CANON, getLunarMansionCard } from "../shared/lunar-mansion";
+import { getLunarMansionCard } from "../shared/lunar-mansion";
 import { buildKabbalahContext } from "./kabbalah";
+import { getHexagramByNumber } from "./iching";
+import { getUnifiedCardCorrespondence, getUnifiedCrosswalkNote } from "./unified-crosswalk";
 
 /**
- * Four independent symbolic draws plus verified correspondence lenses.
- * The lenses enrich the evidence; they do not create additional random draws.
+ * Tarot-centered synthesis: every Tarot position activates a deterministic
+ * angel and hexagram crosswalk; one independent live I Ching cast describes
+ * the consultation's movement. Eligible Minor Arcana receive light overlays.
  */
-export const UNIFIED_SYNTHESIS_INSTRUCTION = `UNIFIED SEVEN-LAYER SYNTHESIS — REQUIRED METHOD
+export const UNIFIED_SYNTHESIS_INSTRUCTION = `NUMINOUS UNIFIED ORACLE — TAROT-CENTERED SYNTHESIS
 
-This reading combines four independently selected symbolic witnesses and three correspondence lenses. The traditions are distinct; do not collapse them into one vocabulary or force one-to-one equivalences.
+CORE ARCHITECTURE
+Tarot is the shared 78-card backbone. Every Tarot card in every spread position activates its assigned canonical Shem angel and King Wen hexagram through Numinous's deterministic interpretive crosswalk. These mappings are stable evidence, not new random draws. The 72 canonical Shem angels appear across 78 Tarot cards with six deliberate secondary placements; all 64 King Wen hexagrams appear with fourteen deliberate secondary placements.
 
-THE FOUR INDEPENDENT WITNESSES
-1. I CHING — Situational structure and movement. Interpret the primary hexagram, each supplied changing line, and the relating hexagram as a coherent account of the present condition and its possible direction. Cast data is fixed evidence; never recalculate it or invent classical line quotations.
-2. SHEM HA-MEPHORASH / ANGELIC WISDOM — Interpret the selected angel using only verified metadata supplied in the reading. The core sequence is the canonical 72; do not invent sigils, divine names, offices, planetary assignments, or Tarot correspondences.
-3. NAKSHATRA — Interpret the independently selected lunar mansion using its supplied ruler, deity, symbol, and core theme. Do not claim that this oracle selection establishes a birth-chart placement or actual Moon position.
-4. TAROT — Interpret the specific card, suit, rank, imagery, orientation, and question as the lived expression of the matter.
+The Tarot–angel and Tarot–hexagram pairings are Numinous interpretive correspondences. Do not present them as universally accepted historical attributions or confuse them with the independent historical traditions of the Shem HaMephorash, I Ching, Tarot, Hermetic Kabbalah, or Vedic astrology. Interpret each tradition in its own terms.
 
-THE CORRESPONDENCE LENSES
-5. ASTROLOGY — Use only the sign, element, sign ruler, and elemental-family ruler explicitly supplied by the decan mapping. These are traditional correspondences attached to the selected numbered Minor Arcana card, not a natal chart, current transit, or astronomical observation.
-6. DECANS, LUNAR MANSIONS / NAKSHATRAS, AND ARABIC MANAZIL — For a numbered Minor Arcana card from Two through Ten, use its exact 10-degree zodiac interval and the supplied interval-overlap percentages. Distinguish the card's independently drawn Nakshatra from Nakshatra intervals that overlap the decan. Treat Manzil overlaps as interval-based overlays, not a forced one-to-one assignment. If the Tarot card has no numbered-minor decan mapping, say this lens is unavailable for that card; do not invent one.
-7. KABBALAH — Use the supplied Hermetic Tree of Life mapping for the Tarot card: Major Arcana path and Hebrew letter, or Minor Arcana Sephirah and suit-world, including the orientation. This Numinous mapping follows a Golden Dawn-style Western esoteric Tarot lineage. Do not present it as universal Jewish doctrine or merge it with the Shem angel sequence as though they were interchangeable.
+THE ACTIVE LAYERS
+1. TAROT — The selected Tarot card is the primary witness for its exact spread position. Interpret its identity, suit, rank, imagery, orientation, and relationship to the reader's exact question and the other positions.
+2. SHEM HA-MEPHORASH — Activate the mapped angel for each Tarot card. Use the supplied canonical name, number, and choir metadata. The core is exactly 72 angels. Six supplementary archangel cards from the Angel Tarot deck are not part of this sequence and are not substitutes for Shem angels. Do not invent sigils, divine names, offices, planetary assignments, or guidebook quotations.
+3. MAPPED I CHING — Activate the card's assigned King Wen hexagram. Interpret its actual name, title, and pattern as a Numinous thematic correspondence. Do not claim the Tarot mapping is a classical I Ching attribution.
+4. LIVE I CHING CAST — One independent six-line, three-coin cast is made for the consultation as a whole. Interpret the primary hexagram, every supplied changing line individually from the bottom upward, and the relating hexagram produced by flipping all changing lines. Cast data is fixed evidence: never recalculate, alter, omit, or invent a line or hexagram. If no lines change, do not fabricate movement.
+5. NAKSHATRA / DECAN / ARABIC MANAZIL — These are light derived overlays only for the 36 numbered Minor Arcana cards from Two through Ten. Use the supplied exact 10-degree interval and overlap percentages. Do not draw an independent Nakshatra. Do not attach Nakshatra, decan, or Manzil overlays to Aces, Tens, court cards, or Major Arcana. These overlays are not a natal chart, current transit, or observed sky position.
+6. ASTROLOGY — Use only the sign, element, sign ruler, and elemental-family ruler explicitly supplied by the eligible numbered-Minor decan mapping.
+7. HERMETIC KABBALAH — Use the supplied Tree of Life mapping for the Tarot card: Major Arcana path and Hebrew letter, or Minor Arcana Sephirah and suit-world, including orientation. This is a Golden Dawn-style Western esoteric Tarot lens, not universal Jewish doctrine. Do not merge it with the Shem sequence as though they were interchangeable.
 
-SYNTHESIS RULES
+LIVE AND MAPPED EVIDENCE
+The mapped hexagram attached to each Tarot card and the live consultation-level I Ching cast are distinct evidence streams. Compare the mapped hexagrams with the live primary and relating figures. Convergence, partial overlap, and disagreement are all meaningful. Never replace the live cast with a mapped hexagram, force the live cast to agree, or erase a contradiction. Read each changing line as a specific movement in the six-line structure, then explain how that movement qualifies or challenges the Tarot-centered crosswalk.
+
+SPREAD AND SYNTHESIS RULES
 - Begin with the reader's exact question or intention. If none was supplied, conduct an open consultation without inventing a hidden question or specific life circumstance.
-- Interpret each independent witness on its own terms before comparing them.
-- Distinguish direct draws from calculated correspondence lenses. A derived overlay is not another independently drawn oracle result.
-- Identify genuine convergence, productive tension or contradiction, and complementarity. Explain what each source sees differently rather than forcing agreement.
-- Build correspondences only from actual symbols and verified supplied metadata. There is no automatic one-to-one mapping among 64 hexagrams, 72 angels, 27 Nakshatras, 28 Manazil, and 78 Tarot cards. A shared keyword is not proof of a traditional correspondence.
-- Do not give each layer equal prose merely for symmetry. Weight each according to the evidence actually available and its relevance to the question.
-- Do not repeat seven mini-readings and call that synthesis. Explain what becomes visible only when the independent witnesses and valid correspondence lenses are considered together.
-- Preserve contradictions, uncertainty, missing data, and the limits of the evidence. Do not manufacture certainty, prediction, causal links, or spiritual authority.
-- End with one coherent conclusion that answers the question as specifically as the symbols allow. Distinguish the strongest shared message from secondary possibilities and what remains indeterminate.
+- Every Tarot position must have a distinct, nonredundant investigative purpose. The position's purpose governs interpretation; correspondences enrich it but never override it.
+- Interpret the Tarot card first in its assigned position, then activate its mapped angel and hexagram, and use eligible overlays only where they apply.
+- Interpret the live I Ching cast as the consultation-wide process of change, including every changing line and the relating hexagram.
+- Identify genuine convergence, productive tension or contradiction, complementarity, development across positions, and emergent patterns.
+- Do not give every layer equal prose merely for symmetry. Weight each according to evidence, specificity, and relevance.
+- Do not repeat separate mini-readings and call that synthesis. Explain what becomes visible only when the layers and positions are considered together.
+- Preserve uncertainty, missing data, historical boundaries, and doctrinal distinctions. Do not manufacture certainty, prediction, causal links, or spiritual authority.
+- End with one coherent conclusion that answers the reader's question as specifically as the symbols allow. Distinguish the strongest shared message from secondary possibilities and what remains indeterminate.
 
 OUTPUT STANDARD
-Lead with the integrated message, not a list of systems. Explain the strongest convergence, any meaningful tension, and the contribution of relevant layers. Close with one coherent synthesis and grounded discernment. Use headings only when they clarify the reading.`;
+Lead with the integrated message. Explain the strongest cross-layer convergence, the most important mapped/live I Ching agreement or tension, and what the relevant overlays add. Close with one coherent synthesis and grounded discernment. Use headings only when they clarify the reading.`;
 
 function findCard(cards: CardSelection[], prefix: string): CardSelection | undefined {
   return cards.find((entry) => entry.position.startsWith(prefix));
 }
 
-/** Supplies actual source evidence and verified correspondence metadata to the interpreter. */
+function tarotPositionEvidence(entry: CardSelection): string {
+  const mapping = getUnifiedCardCorrespondence(entry.card);
+  const decan = getLunarMansionCard(entry.card);
+  const orientation = entry.reversed ? "reversed / inward, blocked, or unintegrated expression" : "upright / direct or available expression";
+  const mappedAngel = mapping
+    ? "Mapped Shem angel: " + mapping.angelName + " (#" + mapping.angelNumber + "); choir: " + mapping.angelGroup + ".\n" + angelCardContext(mapping.angelName)
+    : "Mapped Shem angel: unavailable; do not invent one.";
+  const mappedHexagram = mapping
+    ? (() => {
+        const hexagram = getHexagramByNumber(mapping.hexagramNumber);
+        return hexagram
+          ? "Mapped King Wen hexagram: " + hexagram.number + " " + hexagram.name + " — " + hexagram.title + "; pattern " + hexagram.pattern + "."
+          : "Mapped King Wen hexagram metadata unavailable.";
+      })()
+    : "Mapped King Wen hexagram: unavailable; do not invent one.";
+  const overlay = decan
+    ? [
+        "ELIGIBLE MINOR-ARCANA OVERLAYS:",
+        "Zodiac: " + decan.sign + ", decan " + decan.decan + ", " + decan.longitudeStart + "°–" + decan.longitudeEnd + "°; element " + decan.element + "; sign ruler " + decan.signRuler + "; elemental-family ruler " + decan.planetaryRuler + " (" + decan.familySign + ").",
+        "Nakshatra interval overlaps: " + decan.nakshatras.map((item) => item.name + " (" + item.sharePercent + "%; " + item.ruler + "; " + item.traits + ")").join("; "),
+        "Arabic Manzil interval overlaps: " + decan.manazil.map((item) => item.name + " (" + item.sharePercent + "%; " + item.traits + ")").join("; "),
+        "These are calculated overlays on this Two–Ten numbered Minor Arcana card, not an independent Nakshatra draw or natal/astronomical observation.",
+      ].join("\n")
+    : "NAKSHATRA / DECAN / MANAZIL: Not applicable. Only numbered Minor Arcana Two through Ten receive these overlays.";
+  return [
+    "TAROT POSITION: " + entry.position,
+    "Card: " + entry.card + " (" + orientation + ").",
+    mappedAngel,
+    mappedHexagram,
+    "Crosswalk note: " + getUnifiedCrosswalkNote(entry.card),
+    overlay,
+  ].join("\n");
+}
+
+/** Supplies the complete Tarot-centered evidence register to the interpreter. */
 export function buildUnifiedSynthesisContext(reading: ActiveReading): string {
   const iching = findCard(reading.cards, "I Ching");
-  const angel = findCard(reading.cards, "Angelic Wisdom");
-  const nakshatra = findCard(reading.cards, "Nakshatra");
-  const tarot = findCard(reading.cards, "Tarot");
-  const mansion = nakshatra
-    ? NAKSHATRA_CANON.find((entry) => entry.name.toLowerCase() === nakshatra.card.trim().toLowerCase())
-    : undefined;
-  const decan = tarot ? getLunarMansionCard(tarot.card) : null;
-  const kabbalah = tarot
-    ? buildKabbalahContext([{ position: tarot.position, card: tarot.card, reversed: tarot.reversed }])
-    : "KABBALAH: No Tarot card was supplied; do not invent a correspondence.";
-
-  const astrologicalContext = decan
-    ? [
-        "ASTROLOGY AND DECAN (derived from the selected Tarot card):",
-        "Zodiac sign: " + decan.sign + "; decan: " + decan.decan + "; interval: " + decan.longitudeStart + "°–" + decan.longitudeEnd + "° ecliptic longitude.",
-        "Element: " + decan.element + "; sign ruler: " + decan.signRuler + "; configured elemental-family sign: " + decan.familySign + "; configured elemental-family decan ruler: " + decan.planetaryRuler + ".",
-        "This is the app's established Tarot decan correspondence, not a natal chart, current transit, or observed sky position.",
-      ].join("\n")
-    : "ASTROLOGY AND DECAN: No numbered-minor decan mapping applies to the selected Tarot card. Do not invent a sign, degree, decan, or ruler.";
-
-  const lunarAndManzilContext = decan
-    ? [
-        "NAKSHATRA INTERVAL OVERLAYS (calculated by exact interval intersection with this 10-degree decan):",
-        decan.nakshatras.length
-          ? decan.nakshatras.map((entry) => "- " + entry.name + ": " + entry.sharePercent + "% overlap; ruler " + (entry.ruler ?? "not supplied") + "; symbol " + (entry.symbol ?? "not supplied") + "; theme " + entry.traits).join("\n")
-          : "No Nakshatra interval overlap supplied.",
-        "ARABIC MANAZIL INTERVAL OVERLAYS (calculated independently; not a one-to-one crosswalk):",
-        decan.manazil.length
-          ? decan.manazil.map((entry) => "- " + entry.name + ": " + entry.sharePercent + "% overlap; " + entry.traits).join("\n")
-          : "No Manzil interval overlap supplied.",
-        "The independently drawn Nakshatra above is a separate oracle witness; do not confuse it with these geometrically calculated interval overlays.",
-      ].join("\n")
-    : "NAKSHATRA / MANAZIL DECAN OVERLAYS: Unavailable because this Tarot card has no numbered-minor decan mapping. The independently drawn Nakshatra remains valid on its own.";
+  const tarotCards = reading.cards.filter((entry) => entry.position.startsWith("Tarot"));
+  const kabbalah = tarotCards.length
+    ? buildKabbalahContext(tarotCards.map((entry) => ({ position: entry.position, card: entry.card, reversed: entry.reversed })))
+    : "KABBALAH: No Tarot cards were supplied; do not invent correspondences.";
 
   const sections = [
-    "UNIFIED READING — SOURCE EVIDENCE REGISTER",
-    "Question or intention: " + (reading.intention.trim() || "No question supplied; use the open-consultation instruction."),
+    "NUMINOUS UNIFIED ORACLE — EVIDENCE REGISTER",
+    "Question or intention: " + (reading.intention.trim() || "No question supplied; conduct an open consultation without inventing a hidden question."),
+    "Spread: " + reading.spreadName,
     iching
-      ? "I CHING CAST (complete supplied evidence; do not recalculate):\n" + iching.card
-      : "I CHING: Missing source evidence. Do not invent a cast.",
-    angel
-      ? "SHEM HA-MEPHORASH / ANGELIC WISDOM: " + angel.card + "\n" + angelCardContext(angel.card)
-      : "SHEM ANGEL: Missing source evidence. Do not invent an angel.",
-    nakshatra
-      ? mansion
-        ? "INDEPENDENTLY DRAWN NAKSHATRA: " + mansion.name + "\nRuler: " + mansion.ruler + "\nDeity: " + mansion.deity + "\nSymbol: " + mansion.symbol + "\nCore theme: " + mansion.core
-        : "INDEPENDENTLY DRAWN NAKSHATRA: " + nakshatra.card + "\nNo verified canonical metadata was found. Do not invent its ruler, deity, symbol, or theme."
-      : "NAKSHATRA: Missing source evidence. Do not invent a lunar mansion.",
-    tarot
-      ? "TAROT: " + tarot.card + (tarot.reversed ? " (reversed)" : " (upright)")
-      : "TAROT: Missing source evidence. Do not invent a card.",
-    astrologicalContext,
-    lunarAndManzilContext,
+      ? "LIVE CONSULTATION-LEVEL I CHING CAST (complete supplied evidence; do not recalculate):\n" + iching.card
+      : "LIVE I CHING CAST: Missing source evidence. Do not invent a cast.",
+    "TAROT POSITION COUNT: " + tarotCards.length,
+    tarotCards.length
+      ? tarotCards.map(tarotPositionEvidence).join("\n\n")
+      : "TAROT: No Tarot positions supplied. Do not invent cards.",
     kabbalah,
-    "Independent draw completeness: " + [iching, angel, nakshatra, tarot].filter(Boolean).length + " of 4 witnesses supplied.",
-    "Interpret only the actual source evidence above. Distinguish independent draws from derived correspondences; do not substitute another card, cast, angel, Nakshatra, or mapping.",
+    "The mapped angel and mapped hexagram are deterministic Tarot crosswalk evidence. The live I Ching cast is an independent consultation-level event. Compare them without collapsing their provenance.",
+    "Interpret only the supplied cards, mappings, cast, and eligible overlays. Preserve mapped/live agreements and disagreements. Do not substitute another card, angel, hexagram, Nakshatra, or cast.",
   ];
   return sections.join("\n\n");
 }
