@@ -6,7 +6,7 @@ import { router } from "expo-router";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { haptic } from "@/lib/haptics";
-import type { ReadingMethod } from "@/lib/reading-engine";
+import type { ReadingMethod } from "@/shared/reading";
 import { castIChingReading } from "@/lib/iching";
 import { ANGELIC_WISDOM_DECK, angelCardContext, drawAngelCards, findAngelCard } from "@/shared/angelic-wisdom";
 import { buildTarotFallback, buildLunarMansionFallback } from "@/lib/tarot-fallback";
@@ -91,7 +91,7 @@ export default function PathScreen() {
       await setActiveReading(completed);
       haptic.success();
     } catch {
-      const fallback = fallbackReading ?? (active.method === "lunar" ? buildLunarMansionFallback(active.cards, active.intention) : active.method === "iching" ? "The I Ching cast has been saved, but the AI interpretation service is unavailable. Retry the reading to receive its full interpretation." : active.method === "angelic" ? "The Angelic Wisdom cards have been saved, but the AI interpretation service is unavailable. Retry the reading to receive their full interpretation." : buildTarotFallback(active.cards, active.intention));
+      const fallback = fallbackReading ?? (active.method === "unified" ? "All four divination sources have been saved, but the AI interpretation service is unavailable. Retry the reading to receive the integrated interpretation." : active.method === "lunar" ? buildLunarMansionFallback(active.cards, active.intention) : active.method === "iching" ? "The I Ching cast has been saved, but the AI interpretation service is unavailable. Retry the reading to receive its full interpretation." : active.method === "angelic" ? "The Angelic Wisdom cards have been saved, but the AI interpretation service is unavailable. Retry the reading to receive their full interpretation." : buildTarotFallback(active.cards, active.intention));
       const completed = { ...active, initialReading: fallback };
       setReading(completed);
       setAiUnavailable(true);
