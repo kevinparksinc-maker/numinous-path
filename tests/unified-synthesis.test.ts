@@ -88,8 +88,10 @@ describe("Tarot-centered Unified Oracle synthesis", () => {
     expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("six deliberate secondary placements");
     expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("fourteen deliberate secondary placements");
     expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("Never replace the live cast with a mapped hexagram");
-    expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("Do not draw an independent Nakshatra");
-    expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("Do not present them as universally accepted historical attributions");
+    expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("Do not draw an independent random Nakshatra");
+    expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("fourteen internal reasoning functions remain in force");
+    expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("no report-style headings, bullets, numbered sections");
+    expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("not presented as universal historical attributions");
   });
 
   it("wires the complete Tarot-centered evidence register into the Companion prompt", () => {
