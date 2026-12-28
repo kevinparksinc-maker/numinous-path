@@ -66,6 +66,7 @@ export type InvokeParams = {
   model?: string;
   thinking?: Record<string, unknown>;
   reasoning?: Record<string, unknown>;
+  reasoningEffort?: "low" | "medium" | "high";
 };
 
 export type ToolCall = {
@@ -322,6 +323,13 @@ async function invokeGroq(params: InvokeParams): Promise<InvokeResult> {
     max_completion_tokens: Math.min(params.max_tokens ?? params.maxTokens ?? 850, 4096),
     stream: false,
   };
+  if (params.reasoningEffort) {
+    payload.reasoning_effort = params.reasoningEffort;
+    // GPT-OSS exposes reasoning separately; do not return it as user-facing text.
+    if (/^openai\\/gpt-oss-(20b|120b)$/i.test(ENV.groqModel)) {
+      payload.include_reasoning = false;
+    }
+  }
   if (params.tools?.length) {
     payload.tools = params.tools;
     const choice = normalizeToolChoice(params.toolChoice ?? params.tool_choice, params.tools);
