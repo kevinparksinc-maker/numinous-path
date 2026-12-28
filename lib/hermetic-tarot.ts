@@ -141,6 +141,10 @@ export function buildHermeticTarotContext(cards: CardSelection[]): string {
   const cardEvidence = tarotCards.map((card) => {
     const pair = getHermeticShemPair(card.card);
     const line = card.ichingLine;
+    const mansion = getLunarMansionCard(card.card);
+    const overlay = mansion
+      ? "Eligible astrological overlays: " + mansion.sign + " decan " + mansion.decan + " (" + mansion.longitudeStart + "°–" + mansion.longitudeEnd + "°); " + mansion.element + "; sign ruler " + mansion.signRuler + "; elemental-family ruler " + mansion.planetaryRuler + " (" + mansion.familySign + "). Nakshatra overlaps: " + mansion.nakshatras.map((item) => item.name + " " + item.sharePercent + "% (" + item.traits + ")").join("; ") + ". Arabic Manzil overlaps: " + mansion.manazil.map((item) => item.name + " " + item.sharePercent + "% (" + item.traits + ")").join("; ") + "."
+      : "Nakshatra/decan/Manzil overlays: not applicable to this card; do not invent them.";
     return [
       card.position + ": " + card.card + " (Hermetic deck title: " + getHermeticTarotDisplayName(card.card) + ")",
       pair
@@ -149,6 +153,7 @@ export function buildHermeticTarotContext(cards: CardSelection[]): string {
       line
         ? "I Ching line: " + line.state + "; hexagram group " + line.group + ", line " + line.position + " (counted from the bottom)."
         : "No Tarot-generated I Ching line is attached.",
+      overlay,
     ].join("\n");
   });
   const groupEvidence = buildTarotHexagramGroups(cards).map((group) => group.complete
