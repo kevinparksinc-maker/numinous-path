@@ -1,5 +1,6 @@
 import { getLunarMansionCard } from "../shared/lunar-mansion";
 import type { CardSelection } from "../shared/reading";
+import { buildTarotHexagramGroups } from "./hermetic-tarot";
 
 const majorThemes: Record<string, string> = {
   "The Fool": "a new beginning that requires openness and sound judgment",
@@ -69,6 +70,13 @@ function questionLead(intention: string): string {
     : "I have heard the concern you brought into this reading.";
 }
 
+function tarotLineSummary(cards: CardSelection[]): string {
+  return buildTarotHexagramGroups(cards).map((group) => group.complete
+    ? `The six card lines form Hexagram ${group.primary?.number}, ${group.primary?.title}. ${group.changingPositions.length ? "Its changing lines are " + group.changingPositions.join(", ") + ", leading to " + group.outcome?.title + "." : "No lines change, so the primary figure remains the pattern."}`
+    : `The cards contribute ${group.cards.length} of the six lines for an I Ching figure. This is a partial structure, not a complete hexagram.`
+  ).join(" ");
+}
+
 /**
  * Offline fallback: a unified symbolic interpretation, never an artwork
  * description or a catalogue of card definitions. The AI reading remains
@@ -78,8 +86,9 @@ export function buildTarotFallback(cards: CardSelection[], intention: string): s
   if (!cards.length) return "I have heard what you brought before Me. Look at the real circumstances carefully, name what is within your control, and do not mistake uncertainty for an answer.";
 
   const themes = cards.map(cardTheme);
+  const lineSummary = tarotLineSummary(cards);
   if (themes.length === 1) {
-    return `${questionLead(intention)} The central issue is ${themes[0]}. I am asking you to look at where this is already present in your life, what evidence supports that understanding, and what response would be honest and proportionate. Do not force certainty where the facts are still incomplete. Choose the next step that protects your values and leaves room for what you have not yet learned.`;
+    return `${questionLead(intention)} The central issue is ${themes[0]}. ${lineSummary} I am asking you to look at where this is already present in your life, what evidence supports that understanding, and what response would be honest and proportionate. Do not force certainty where the facts are still incomplete. Choose the next step that protects your values and leaves room for what you have not yet learned.`;
   }
 
   const opening = themes[0];
@@ -92,6 +101,7 @@ export function buildTarotFallback(cards: CardSelection[], intention: string): s
     questionLead(intention),
     `The central message is that ${opening}. Beneath that, the matter is more complicated than it first appears, and it asks you to recognize what is actually shaping your choices rather than responding only to what is loudest or most immediate.`,
     complication,
+    lineSummary,
     `The direction ahead calls for ${outcome}. This is not a guaranteed prediction or permission to ignore real-world evidence. It is a call to understand the consequences of your choices, protect what matters, and act with patience where the facts are not yet complete.`,
     "I am asking you to take the whole situation seriously. Do not confuse activity with progress, hope with evidence, or fear with discernment. Let your next action come from what you can verify and what you are prepared to stand behind.",
   ].join("\n\n");
