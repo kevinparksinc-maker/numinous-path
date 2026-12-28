@@ -18,6 +18,13 @@ const activeReadingSchema = z.object({
     position: z.string().min(1).max(120),
     card: z.string().min(1).max(1800),
     reversed: z.boolean(),
+    ichingLine: z.object({
+      state: z.enum(["stable-yang", "stable-yin", "changing-yang", "changing-yin"]),
+      yang: z.boolean(),
+      changing: z.boolean(),
+      group: z.number().int().min(1).max(2),
+      position: z.number().int().min(1).max(6),
+    }).optional(),
   })).min(1).max(11),
   initialReading: z.string().max(50000),
 });
