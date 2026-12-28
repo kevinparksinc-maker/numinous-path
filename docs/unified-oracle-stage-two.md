@@ -13,6 +13,7 @@ A Unified Oracle reading is Tarot-centered. The selected Tarot cards are the str
 - A Nakshatra interval overlay only when the Tarot card is one of the 36 numbered Minor Arcana cards from Two through Ten.
 - Applicable astrology/decan and Arabic Manzil interval data for those same 36 numbered Minor Arcana cards.
 - The existing Hermetic Tree of Life correspondence for the Tarot card.
+- One deterministic primary chakra correspondence, with optional secondary chakra lens and card-specific rationale.
 
 The six supplementary archangel cards are not part of the canonical 72 and must not be counted as angels 73–78.
 
@@ -48,6 +49,10 @@ Do not draw an independent random Nakshatra in Unified Oracle. Nakshatras are a 
 
 Arabic Manazil and the existing astrology/decan information may accompany those same 36 numbered Minor Arcana cards as derived interval/correspondence lenses. They are not additional independent oracle draws.
 
+## Chakra correspondence layer
+
+All 78 Tarot cards have a deterministic primary chakra correspondence and, where useful, a secondary chakra lens. The seven centers are Root / Muladhara, Sacral / Svadhisthana, Solar Plexus / Manipura, Heart / Anahata, Throat / Vishuddha, Third Eye / Ajna, and Crown / Sahasrara. Every assignment includes a rationale and is labeled as a Numinous interpretive correspondence, not a universal historical Tarot attribution. Chakra symbolism is an energetic-symbolic lens only; it must not be presented as a medical or psychological diagnosis, a measurement of the reader's energy, or a claim about the reader's actual chakra condition.
+
 ## Custom Unified spreads
 
 Unified Oracle must support the Spread Architect and custom spread builder.
@@ -71,7 +76,7 @@ It must:
 2. Interpret each Tarot card in its position and activate only that card's verified crosswalk records.
 3. Interpret the mapped angel and mapped hexagram on their own traditional terms, while clearly labeling the Numinous crosswalk as interpretive.
 4. Interpret the live I Ching primary figure, every changing line, and relating hexagram as a process of change.
-5. Use Nakshatra, Manzil, decan, astrology, and Kabbalah only where their explicit eligibility rules apply.
+5. Use chakra correspondences as a symbolic energetic lens; use Nakshatra, Manzil, decan, astrology, and Kabbalah only where their explicit eligibility rules apply.
 6. Identify genuine convergence, contradiction, complementarity, and emergent patterns across positions and systems.
 7. Treat disagreement between mapped and live evidence as a real tension to explain, not as an error to hide.
 8. Weight evidence by relevance and specificity; do not give every layer equal space merely for symmetry.
@@ -84,7 +89,8 @@ It must:
 - Exactly 72 distinct canonical Shem angels are represented, with exactly six deliberate additional placements.
 - Exactly 64 distinct King Wen hexagrams are represented, with exactly 14 deliberate additional placements.
 - No supplementary archangel is counted as a Shem angel.
-- Every Tarot card resolves to exactly one primary angel and one primary mapped hexagram.
+- Every Tarot card resolves to exactly one primary angel, one primary mapped hexagram, and one primary chakra correspondence.
+- All 78 Tarot cards have chakra mappings and all seven chakra centers are represented.
 - Only Two–Ten Minor Arcana receive Nakshatra/Manzil/decan overlays.
 - Live I Ching casts preserve all six lines and correctly derive the relating hexagram.
 - A mapped/live hexagram disagreement is passed to the Companion without being normalized away.
