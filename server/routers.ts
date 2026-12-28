@@ -93,8 +93,8 @@ export const appRouter = router({
           // Capture a bounded diagnostic (provider code/status or parser message),
           // but never log the prompt, question, or generated reading content.
           const diagnostic = detail
-            .replace(/https?:\\/\\/\\S+/g, "[url]")
-            .replace(/[\\r\\n\\t]+/g, " ")
+            .replace(/https?:\/\/\S+/g, "[url]")
+            .replace(/[\r\n\t]+/g, " ")
             .slice(0, 240);
           console.warn("[Spread Architect] Design failure:", {
             code,
@@ -134,7 +134,8 @@ export const appRouter = router({
         try {
           const response = await invokeLLM({
             model: process.env.GROQ_API_KEY ? (process.env.GROQ_MODEL || "openai/gpt-oss-120b") : "claude-sonnet-4-6",
-            maxTokens: input.messages.length === 1 ? 1000 : 1500,
+            maxTokens: input.messages.length === 1 ? 2500 : 1200,
+            reasoningEffort: "low",
             messages: [
               { role: "system", content: buildCompanionPrompt(input.reading) },
               ...input.messages.slice(-4).map(message => ({ ...message, content: message.content.slice(0, 1500) })),
