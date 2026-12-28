@@ -41,7 +41,9 @@ export const appRouter = router({
           const openConsultation = !input.question;
           const response = await invokeLLM({
             model: process.env.GROQ_API_KEY ? (process.env.GROQ_MODEL || "openai/gpt-oss-120b") : "claude-sonnet-4-6",
-            maxTokens: 1100,
+            maxTokens: 3000,
+            responseFormat: { type: "json_object" },
+            reasoningEffort: "low",
             messages: [
               {
                 role: "system",
@@ -74,17 +76,31 @@ export const appRouter = router({
           if (!json) throw new Error("SPREAD_DESIGN_EMPTY");
           const parsed = JSON.parse(json) as { name?: unknown; description?: unknown; positions?: unknown };
           const result = z.object({
-            name: z.string().trim().min(1).max(60),
-            description: z.string().trim().min(1).max(220),
-            positions: z.array(z.string().trim().min(4).max(180)).min(2).max(10),
+            name: z.string().trim().min(1),
+            description: z.string().trim().min(1),
+            positions: z.array(z.string().trim().min(4)).min(2).max(10),
           }).parse(parsed);
-          const positions = result.positions.map((position) => position.trim());
+          // Keep the architect resilient to verbose model output: normalize each
+          // field to the UI limits instead of rejecting the entire spread.
+          const name = result.name.slice(0, 60).trim();
+          const description = result.description.slice(0, 220).trim();
+          const positions = result.positions.map((position) => position.trim().slice(0, 180).trim());
           if (new Set(positions.map((position) => position.toLowerCase())).size !== positions.length) throw new Error("SPREAD_DESIGN_DUPLICATE_POSITIONS");
-          return { ...result, positions };
+          return { name, description, positions };
         } catch (error) {
           const detail = error instanceof Error ? error.message : "";
           const code = detail.includes("NOT_CONFIGURED") || detail.includes("not configured") ? "AI_NOT_CONFIGURED" : detail.includes("RATE_LIMITED") ? "AI_RATE_LIMITED" : detail.includes("SPREAD_DESIGN") ? "AI_SPREAD_DESIGN_FAILED" : "AI_PROVIDER_ERROR";
-          console.warn("[Spread Architect] Design failure:", code);
+          // Capture a bounded diagnostic (provider code/status or parser message),
+          // but never log the prompt, question, or generated reading content.
+          const diagnostic = detail
+            .replace(/https?:\\/\\/\\S+/g, "[url]")
+            .replace(/[\\r\\n\\t]+/g, " ")
+            .slice(0, 240);
+          console.warn("[Spread Architect] Design failure:", {
+            code,
+            errorName: error instanceof Error ? error.name : "UnknownError",
+            diagnostic: diagnostic || undefined,
+          });
           const messages: Record<string, string> = {
             AI_NOT_CONFIGURED: "AI_NOT_CONFIGURED: Numinous needs its AI provider configured.",
             AI_RATE_LIMITED: "AI_RATE_LIMITED: The AI usage limit was reached. Please retry later.",
