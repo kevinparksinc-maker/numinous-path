@@ -379,6 +379,7 @@ async function invokeGroq(params: InvokeParams): Promise<InvokeResult> {
       errorCode: providerCode,
     });
     if (response.status === 429) throw new Error(`GROQ_RATE_LIMITED: status=${response.status} code=${providerCode}`);
+    if (response.status === 413) throw new Error(`GROQ_INPUT_TOO_LARGE: status=${response.status} code=${providerCode}`);
     if (response.status === 401 || response.status === 403) throw new Error(`GROQ_AUTH_FAILED: status=${response.status} code=${providerCode}`);
     throw new Error(`GROQ_REQUEST_FAILED: status=${response.status} code=${providerCode}`);
   }
