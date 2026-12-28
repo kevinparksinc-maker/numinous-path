@@ -189,40 +189,19 @@ export async function runStagedCompanionReply(
     await analyzeResiliently(batches[index], String(index + 1));
   }
 
-  // A dedicated pass sees every position at once, so relationships cannot be
-  // lost merely because detailed card analysis was split into small batches.
-  stageCount += 1;
-  const relationshipResult = await invokeLLM({
-    model: modelName(),
-    maxTokens: 1500,
-    reasoningEffort: "low",
-    messages: [
-      {
-        role: "system",
-        content: "You are the Numinous Path whole-spread relationship analyst. Analyze the spread as one connected structure. Do not write the final reading.\n\n"
-          + buildRelationshipAnalysisInstruction(reading, reading.cards)
-          + (liveCast.length ? "\n\nCONSULTATION-WIDE LIVE I CHING CAST (independent evidence):\n" + liveCast.map((entry) => entry.card).join("\n") + "\nCompare this cast with the Tarot pattern without conflating it with mapped hexagrams." : ""),
-      },
-      { role: "user", content: conversationContext(conversationMessages) },
-    ],
-  });
-  const relationshipMap = responseText(relationshipResult);
-  if (!relationshipMap) throw new Error("COMPANION_RELATIONSHIP_EMPTY: Whole-spread relationship analysis returned no text.");
-
   // The final pass receives the complete master framework without repeating
   // the raw card register; all position evidence arrives through stage notes.
   const finalSystem = [
     buildCompanionPrompt(reading, { includeEvidence: false }),
+    buildRelationshipAnalysisInstruction(reading, reading.cards, "synthesis"),
     "FINAL SYNTHESIS — COMPLETE READING",
-    "The position evidence notes below cover every Tarot position (or every position for a non-Unified method). The whole-spread relationship map is a separate required evidence source. Synthesize every position with that relationship map, the consultation-level live I Ching cast where present, and the original question. Preserve each position's direct message and explain how the cards reinforce, contradict, qualify, intensify, redirect, or resolve one another. Trace the spread's overall progression without forcing a timeline onto a non-sequential layout. Preserve mapped angel and hexagram, Kabbalah, and every eligible Nakshatra/decan/Manzil overlay. Identify convergence and disagreement without forcing agreement. Do not omit a position merely because another stage covered it.",
+    "The position evidence notes below cover every Tarot position (or every position for a non-Unified method). The complete position register and relationship framework are also required evidence. Synthesize every position with the consultation-level live I Ching cast where present and the original question. Preserve each position's direct message and explain how the cards reinforce, contradict, qualify, intensify, redirect, or resolve one another. Trace the spread's overall progression without forcing a timeline onto a non-sequential layout. Preserve mapped angel and hexagram, Kabbalah, and every eligible Nakshatra/decan/Manzil overlay. Identify convergence and disagreement without forcing agreement. Do not omit a position merely because another stage covered it.",
     "Deliver one complete, natural, continuous Numinous reading in the required voice. Do not mention stages, batches, internal analysis, or orchestration. Do not produce a report, checklist, or separate system chapters. Answer the reader's latest question directly when this is a follow-up; for an initial request, give the full integrated reading.",
   ].join("\n\n");
 
   const finalUserContent = [
     "COMPLETE POSITION EVIDENCE NOTES",
     evidenceNotes.join("\n\n"),
-    "REQUIRED WHOLE-SPREAD RELATIONSHIP MAP",
-    relationshipMap,
     "READER CONVERSATION",
     conversationContext(conversationMessages),
   ].join("\n\n");
@@ -275,8 +254,6 @@ export async function runStagedCompanionReply(
           content: [
             "COMPACTED COMPLETE POSITION EVIDENCE",
             compactNotes.join("\n\n"),
-            "REQUIRED WHOLE-SPREAD RELATIONSHIP MAP",
-            relationshipMap,
             "READER CONVERSATION",
             conversationContext(conversationMessages),
           ].join("\n\n"),
