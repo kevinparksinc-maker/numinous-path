@@ -54,4 +54,47 @@ describe("Numinous Path Groq companion", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 429, text: async () => "PRIVATE READING" }));
     await expect(invokeLLM({ messages: [{ role: "user", content: "What does this mean?" }] })).rejects.toThrow("GROQ_RATE_LIMITED");
   });
+
+  it("preserves required tool choice when several tools are available", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        id: "chat-tools", created: 0, model: "openai/gpt-oss-120b",
+        choices: [{ index: 0, message: { role: "assistant", content: null, tool_calls: [{ id: "call-1", type: "function", function: { name: "lookup", arguments: "{}" } }] }, finish_reason: "tool_calls" }],
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await invokeLLM({
+      messages: [{ role: "user", content: "Look this up." }],
+      tools: [
+        { type: "function", function: { name: "lookup", parameters: { type: "object" } } },
+        { type: "function", function: { name: "calculate", parameters: { type: "object" } } },
+      ],
+      toolChoice: "required",
+    });
+    const payload = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(payload.tool_choice).toBe("required");
+    expect(result.choices[0].message.tool_calls?.[0].function.name).toBe("lookup");
+  });
+
+  it("routes to the explicitly selected Forge provider even when a Groq key is present", async () => {
+    groqEnv.aiPrimaryProvider = "forge";
+    groqEnv.forgeApiKey = "forge-secret";
+    groqEnv.forgeApiUrl = "https://forge.example";
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        id: "forge-1", created: 0, model: "forge-model",
+        choices: [{ index: 0, message: { role: "assistant", content: "Forge response." }, finish_reason: "stop" }],
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await invokeLLM({ messages: [{ role: "user", content: "Hello" }] });
+    expect(fetchMock.mock.calls[0][0]).toBe("https://forge.example/v1/chat/completions");
+    expect(fetchMock.mock.calls[0][1].headers.authorization).toBe("Bearer forge-secret");
+    expect(result.choices[0].message.content).toBe("Forge response.");
+  });
+
 });
