@@ -187,15 +187,10 @@ export async function runStagedCompanionReply(
     await analyzeResiliently(batches[index], String(index + 1));
   }
 
-  // The final pass receives the master interpretation framework and the live
-  // consultation cast, while detailed Tarot evidence arrives as compact notes.
-  const synthesisReading: ActiveReading = {
-    ...reading,
-    cards: liveCast,
-    initialReading: "",
-  };
+  // The final pass receives the complete master framework without repeating
+  // the raw card register; all position evidence arrives through stage notes.
   const finalSystem = [
-    buildCompanionPrompt(synthesisReading),
+    buildCompanionPrompt(reading, { includeEvidence: false }),
     "FINAL SYNTHESIS — COMPLETE READING",
     "The position evidence notes below cover every Tarot position (or every position for a non-Unified method). They are the detailed findings from the staged analysis, not optional context. Synthesize all of them with the consultation-level live I Ching cast and the original question. Preserve each position's direct message, mapped angel and mapped hexagram, Kabbalah, and every eligible Nakshatra/decan/Manzil overlay. Identify convergence and disagreement without forcing agreement. Do not omit a position merely because another stage covered it.",
     "Deliver one complete, natural, continuous Numinous reading in the required voice. Do not mention stages, batches, internal analysis, or orchestration. Do not produce a report, checklist, or separate system chapters. Answer the reader's latest question directly when this is a follow-up; for an initial request, give the full integrated reading.",
