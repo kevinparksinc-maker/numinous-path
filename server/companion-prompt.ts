@@ -47,7 +47,7 @@ export function buildCompanionPrompt(reading: ActiveReading, options: { includeE
       cardContext,
       synthesisContext,
       ...(reading.method === "unified" ? [buildUnifiedSynthesisContext(reading)] : []),
-      ...(reading.method === "tarot" || reading.method === "unified" || reading.method === "lunar" ? [buildHermeticTarotContext(reading.cards)] : []),
+      ...(reading.method === "tarot" || reading.method === "lunar" ? [buildHermeticTarotContext(reading.cards)] : []),
       "Previous reading (may contain interpretation errors; use as context, not as unquestionable authority): " + reading.initialReading.slice(0, 4500),
     ] : []),
   ].filter(Boolean).join("\n");
