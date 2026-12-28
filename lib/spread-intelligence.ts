@@ -4,6 +4,16 @@ function purposeFor(position: string, spreadDescription: string): string {
   const label = position.replace(/^Tarot\s*[·:]\s*/i, "").trim();
   const value = label.toLowerCase();
   const rules: Array<[RegExp, string]> = [
+    [/choice|decision|crossroads|threshold choice/, "Define the actual decision point and the competing considerations that make this a choice. Do not decide for the reader; clarify what the symbol says about the decision itself."],
+    [/field around|outside influence|external|environment|surrounding/, "Read the external conditions, people, institutions, or environmental pressures surrounding the subject. Keep these distinct from the querent's own stance."],
+    [/above|conscious|aspiration|what is calling|higher perspective/, "Read the conscious aim, stated ideal, guiding perspective, or force the situation is moving toward. Compare it with the underlying and practical positions."],
+    [/active decan|dominant nakshatra|station now|current station/, "Identify the active celestial or temporal signature represented by this position and explain its specific influence within the spread's question."],
+    [/motivating impulse|impulse/, "Identify the underlying drive or animating principle represented here and how it shapes the matter."],
+    [/what is ending|release|waning/, "Identify what is completing, declining, or ready to be released, and explain how that transition affects what follows."],
+    [/cultivat|preserv|nourish|restore|healing/, "Identify what should be protected, strengthened, restored, or deliberately developed in response to the situation."],
+    [/day two|day 2|second influence|growth phase|waxing/, "Read this as a developing phase: show how the opening condition is gaining form and what it sets in motion."],
+    [/day three|day 3|third influence|full expression|harvest/, "Read this as a fuller expression or midpoint of the sequence, showing what has become visible or reached maturity."],
+    [/pivot|turning point|day four|day 4|transition/, "Read this as a turning point: explain what changes here and how it redirects the preceding pattern toward what follows."],
     [/past|behind|preced|origin|root|foundation|formative|what has been carried/, "Investigate the history, originating condition, or accumulated influence that has shaped the matter. Distinguish what is still active from what is merely background."],
     [/present|current|now|heart|central|where you stand|situation as it stands|condition/, "Define the matter's current state. Establish what is actually operating now before interpreting movement or advice."],
     [/future|outcome|direction|leading|approach|emerging|what follows|next movement|culminat|destination|tendency/, "Describe the trajectory or developing tendency indicated by the symbol. Treat it as conditional movement, not an unavoidable prediction."],
