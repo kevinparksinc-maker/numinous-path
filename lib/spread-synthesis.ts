@@ -20,8 +20,10 @@ export function buildSpreadSynthesisContext(reading: ActiveReading): string {
   ];
 
   if (reading.method === "unified") {
-    lines.push("- This is a unified seven-layer reading: four independent symbolic witnesses plus verified astrology/decan, Nakshatra/Manzil interval, and Hermetic Kabbalah correspondence lenses. The derived lenses are not additional independent draws. Do not calculate Tarot suit statistics across non-Tarot entries.");
-    lines.push("- Do not treat shared keywords as proof of a traditional correspondence. Compare actual meanings and preserve differences.");
+    lines.push("- This is a Tarot-centered Unified Oracle reading. Tarot is the 78-card backbone; every Tarot position activates its deterministic Numinous Shem angel and King Wen hexagram crosswalk.");
+    lines.push("- One independent live six-line I Ching cast belongs to the consultation as a whole. Interpret every changing line and the relating hexagram, then compare this live evidence with the mapped hexagrams without forcing agreement.");
+    lines.push("- Nakshatra, decan, astrology, and Manzil overlays apply only to numbered Minor Arcana Two through Ten. Kabbalah is a secondary Tarot lens. Derived correspondences are not additional independent draws.");
+    lines.push("- Do not treat shared keywords as proof of a traditional correspondence. Preserve differences and identify the crosswalk as Numinous interpretive mapping.");
     return lines.join("\n");
   }
 
