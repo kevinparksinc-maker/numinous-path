@@ -14,15 +14,10 @@ const reading: ActiveReading = {
   spreadDescription: "A five-position reading of the central pattern and its influences.",
   intention: "What is shaping this situation?",
   cards: [
-    {
-      position: "I Ching · Consultation-wide live cast",
-      card: "Hexagram 18: Gu — Work on What Has Been Spoiled\nLine 1: 6 (yin, changing)\nOutcome: Hexagram 26: Da Chu — The Taming Power of the Great",
-      reversed: false,
-    },
-    { position: "Tarot · Pattern", card: "The Empress", reversed: false },
-    { position: "Tarot · Protection", card: "Queen of Wands", reversed: false },
-    { position: "Tarot · Influence", card: "Four of Swords", reversed: true },
-    { position: "Tarot · Direction", card: "Three of Wands", reversed: false },
+    { position: "Tarot · Pattern", card: "The Empress", reversed: false, ichingLine: { state: "stable-yang", yang: true, changing: false, group: 1, position: 1 } },
+    { position: "Tarot · Protection", card: "Queen of Wands", reversed: false, ichingLine: { state: "stable-yin", yang: false, changing: false, group: 1, position: 2 } },
+    { position: "Tarot · Influence", card: "Four of Swords", reversed: true, ichingLine: { state: "changing-yang", yang: true, changing: true, group: 1, position: 3 } },
+    { position: "Tarot · Direction", card: "Three of Wands", reversed: false, ichingLine: { state: "changing-yin", yang: false, changing: true, group: 1, position: 4 } },
   ],
   initialReading: "Saved source reading.",
 };
@@ -47,8 +42,8 @@ describe("staged Companion orchestration", () => {
     expect(payloads[0].messages[0].content).toContain("Tarot · Influence");
     expect(payloads[0].messages[0].content).not.toContain("Tarot · Direction");
     expect(payloads[1].messages[0].content).toContain("Tarot · Direction");
-    expect(payloads[0].messages[0].content).toContain("Hexagram 18: Gu");
-    expect(payloads[1].messages[0].content).toContain("Hexagram 18: Gu");
+    expect(payloads[0].messages[0].content).toContain("I Ching line: stable-yang");
+    expect(payloads[1].messages[0].content).toContain("I Ching line: changing-yin");
     expect(payloads[2].messages[0].content).toContain("FINAL SYNTHESIS");
     expect(payloads[2].messages[0].content).toContain("POSITIONAL INTELLIGENCE");
     expect(payloads[2].messages[0].content).toContain("WHOLE-SPREAD RELATIONSHIP ANALYSIS");
@@ -84,7 +79,7 @@ describe("staged Companion orchestration", () => {
     ]);
 
     const finalPayload = invokeMock.mock.calls.at(-1)?.[0];
-    expect(finalPayload.messages[1].content).toContain("Explain the mapped angel");
+    expect(finalPayload.messages[1].content).toContain("Explain the Hermetic day/night Shem angels");
     expect(finalPayload.maxTokens).toBe(1800);
   });
   it("distills long conversation turns in bounded chunks instead of dropping their beginning", async () => {
