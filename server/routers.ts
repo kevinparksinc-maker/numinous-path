@@ -25,7 +25,7 @@ const activeReadingSchema = z.object({
       group: z.number().int().min(1).max(2),
       position: z.number().int().min(1).max(6),
     }).optional(),
-  })).min(1).max(11),
+  })).min(1).max(12),
   initialReading: z.string().max(50000),
 });
 
@@ -86,7 +86,7 @@ export const appRouter = router({
           const result = z.object({
             name: z.string().trim().min(1),
             description: z.string().trim().min(1),
-            positions: z.array(z.string().trim().min(4)).min(2).max(10),
+            positions: z.array(z.string().trim().min(4)).min(2).max(12),
           }).parse(parsed);
           // Keep the architect resilient to verbose model output: normalize each
           // field to the UI limits instead of rejecting the entire spread.
