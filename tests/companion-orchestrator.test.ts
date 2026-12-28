@@ -11,6 +11,7 @@ const reading: ActiveReading = {
   createdAt: "2026-12-28T00:00:00.000Z",
   method: "unified",
   spreadName: "Unified Oracle test",
+  spreadDescription: "A five-position reading of the central pattern and its influences.",
   intention: "What is shaping this situation?",
   cards: [
     {
@@ -49,6 +50,10 @@ describe("staged Companion orchestration", () => {
     expect(payloads[0].messages[0].content).toContain("Hexagram 18: Gu");
     expect(payloads[1].messages[0].content).toContain("Hexagram 18: Gu");
     expect(payloads[2].messages[0].content).toContain("FINAL SYNTHESIS");
+    expect(payloads[2].messages[0].content).toContain("POSITIONAL INTELLIGENCE");
+    expect(payloads[2].messages[0].content).toContain("WHOLE-SPREAD RELATIONSHIP ANALYSIS");
+    expect(payloads[2].messages[0].content).toContain("Tarot · Direction");
+    expect(payloads[2].messages[0].content).toContain("reinforce, contradict, qualify");
     expect(payloads[2].messages[1].content).toContain("POSITION EVIDENCE 1");
     expect(payloads[2].messages[1].content).toContain("POSITION EVIDENCE 2");
     expect(result.message).toContain("Stage evidence");
