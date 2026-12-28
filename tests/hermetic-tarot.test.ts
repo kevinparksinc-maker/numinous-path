@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildTarotHexagramGroups, castTarotIChingLine, getHermeticShemPair } from "../lib/hermetic-tarot";
+import { buildTarotHexagramGroups, castTarotIChingLine, getHermeticShemPair, getHermeticTarotDisplayName } from "../lib/hermetic-tarot";
 import { LUNAR_MANSION_DECK } from "../shared/lunar-mansion";
 import type { CardSelection } from "../shared/reading";
 
@@ -32,6 +32,23 @@ describe("Hermetic Tarot foundation", () => {
     for (const line of [changingYang, changingYin, stableYang, stableYin]) {
       expect("value" in line).toBe(false);
     }
+  });
+
+  it("uses Hermetic deck titles without changing stored card identifiers", () => {
+    expect(getHermeticTarotDisplayName("The Fool")).toBe("The Foolish Man");
+    expect(getHermeticTarotDisplayName("The World")).toBe("The Universe");
+    expect(getHermeticTarotDisplayName("Page of Wands")).toBe("Princess of Wands");
+    expect(getHermeticTarotDisplayName("Two of Wands")).toBe("Two of Wands");
+  });
+
+  it("gives yin and yang exactly equal probability under the three-die parity method", () => {
+    const outcomes = Array.from({ length: 8 }, (_, mask) => {
+      let bit = 0;
+      return castTarotIChingLine(() => ((mask >> bit++) & 1) === 1 ? 0 : 0.999);
+    });
+    expect(outcomes.filter((line) => !line.yang)).toHaveLength(4);
+    expect(outcomes.filter((line) => line.yang)).toHaveLength(4);
+    expect(outcomes.filter((line) => line.changing)).toHaveLength(2);
   });
 
   it("assembles six Tarot lines into one hexagram and twelve into two", () => {
