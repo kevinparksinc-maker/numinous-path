@@ -1,0 +1,85 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { invokeMock } = vi.hoisted(() => ({ invokeMock: vi.fn() }));
+vi.mock("../server/_core/llm", () => ({ invokeLLM: invokeMock }));
+
+import { runStagedCompanionReply } from "../server/companion-orchestrator";
+import type { ActiveReading } from "../shared/reading";
+
+const reading: ActiveReading = {
+  id: "staged-test",
+  createdAt: "2026-12-28T00:00:00.000Z",
+  method: "unified",
+  spreadName: "Unified Oracle test",
+  intention: "What is shaping this situation?",
+  cards: [
+    {
+      position: "I Ching · Consultation-wide live cast",
+      card: "Hexagram 18: Gu — Work on What Has Been Spoiled\nLine 1: 6 (yin, changing)\nOutcome: Hexagram 26: Da Chu — The Taming Power of the Great",
+      reversed: false,
+    },
+    { position: "Tarot · Pattern", card: "The Empress", reversed: false },
+    { position: "Tarot · Protection", card: "Queen of Wands", reversed: false },
+    { position: "Tarot · Influence", card: "Four of Swords", reversed: true },
+    { position: "Tarot · Direction", card: "Three of Wands", reversed: false },
+  ],
+  initialReading: "Saved source reading.",
+};
+
+describe("staged Companion orchestration", () => {
+  beforeEach(() => {
+    invokeMock.mockReset();
+    invokeMock.mockImplementation(async () => ({
+      choices: [{ message: { content: "Stage evidence: preserve the exact position message." } }],
+    }));
+  });
+
+  it("splits positions into bounded batches and performs one final synthesis", async () => {
+    const result = await runStagedCompanionReply(reading, [
+      { role: "user", content: "Interpret the complete saved reading." },
+    ]);
+
+    expect(result.stages).toBe(3);
+    expect(invokeMock).toHaveBeenCalledTimes(3);
+    const payloads = invokeMock.mock.calls.map((call) => call[0]);
+    expect(payloads[0].messages[0].content).toContain("Tarot · Pattern");
+    expect(payloads[0].messages[0].content).toContain("Tarot · Influence");
+    expect(payloads[0].messages[0].content).not.toContain("Tarot · Direction");
+    expect(payloads[1].messages[0].content).toContain("Tarot · Direction");
+    expect(payloads[0].messages[0].content).toContain("Hexagram 18: Gu");
+    expect(payloads[1].messages[0].content).toContain("Hexagram 18: Gu");
+    expect(payloads[2].messages[0].content).toContain("FINAL SYNTHESIS");
+    expect(payloads[2].messages[1].content).toContain("POSITION EVIDENCE 1");
+    expect(payloads[2].messages[1].content).toContain("POSITION EVIDENCE 2");
+    expect(result.message).toContain("Stage evidence");
+  });
+
+  it("subdivides a batch when the provider rejects its input size", async () => {
+    invokeMock
+      .mockRejectedValueOnce(new Error("GROQ_INPUT_TOO_LARGE: status=413 code=rate_limit_exceeded"))
+      .mockImplementation(async () => ({
+        choices: [{ message: { content: "Smaller batch evidence." } }],
+      }));
+
+    const result = await runStagedCompanionReply({
+      ...reading,
+      cards: reading.cards.slice(0, 3),
+    }, [{ role: "user", content: "Interpret." }]);
+
+    // One failed 2-card request, two 1-card retries, and final synthesis.
+    expect(invokeMock).toHaveBeenCalledTimes(4);
+    expect(result.stages).toBe(4);
+    expect(result.message).toBe("Smaller batch evidence.");
+  });
+
+  it("keeps follow-up context in the final answer request", async () => {
+    await runStagedCompanionReply(reading, [
+      { role: "assistant", content: "The previous interpretation." },
+      { role: "user", content: "Explain the mapped angel in the protection position." },
+    ]);
+
+    const finalPayload = invokeMock.mock.calls.at(-1)?.[0];
+    expect(finalPayload.messages[1].content).toContain("Explain the mapped angel");
+    expect(finalPayload.maxTokens).toBe(1800);
+  });
+});
