@@ -60,7 +60,7 @@ export default function PathScreen() {
 
   const companion = trpc.companion.reply.useMutation();
   const spreadDesigner = trpc.spreadArchitect.design.useMutation();
-  const filteredDeck = useMemo(() => (method === "lunar" ? LUNAR_MANSION_DECK : method === "angelic" ? ANGELIC_WISDOM_DECK.map((card) => card.name) : TAROT_DECK).filter((card) => card.toLowerCase().includes(manualQuery.toLowerCase())), [manualQuery, method]);
+  const filteredDeck = useMemo(() => (method === "lunar" ? LUNAR_MANSION_DECK : method === "angelic" ? ANGELIC_WISDOM_DECK.map((card) => card.name) : TAROT_DECK).filter((card) => card.toLowerCase().includes(manualQuery.toLowerCase()) || ((method === "tarot" || method === "unified") && getHermeticTarotDisplayName(card).toLowerCase().includes(manualQuery.toLowerCase()))), [manualQuery, method]);
 
   const go = (next: Stage) => {
     haptic.light();
