@@ -94,4 +94,22 @@ describe("staged Companion orchestration", () => {
     expect(result.stages).toBeGreaterThan(3);
   });
 
+  it("compacts staged evidence and retries when only final synthesis is oversized", async () => {
+    invokeMock
+      .mockResolvedValueOnce({ choices: [{ message: { content: "Detailed position evidence." } }] })
+      .mockRejectedValueOnce(new Error("GROQ_INPUT_TOO_LARGE: status=413 code=rate_limit_exceeded"))
+      .mockResolvedValueOnce({ choices: [{ message: { content: "Compact position evidence." } }] })
+      .mockResolvedValueOnce({ choices: [{ message: { content: "Final integrated reading." } }] });
+
+    const result = await runStagedCompanionReply({
+      ...reading,
+      cards: reading.cards.slice(0, 2),
+    }, [{ role: "user", content: "Interpret." }]);
+
+    expect(invokeMock).toHaveBeenCalledTimes(4);
+    expect(invokeMock.mock.calls[2][0].messages[1].content).toContain("Detailed position evidence");
+    expect(invokeMock.mock.calls[3][0].messages[1].content).toContain("Compact position evidence");
+    expect(result.message).toBe("Final integrated reading.");
+  });
+
 });
