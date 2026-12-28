@@ -51,14 +51,16 @@ describe("Tarot-centered Unified Oracle synthesis", () => {
     expect(context).toContain("live I Ching cast is an independent consultation-level event");
   });
 
-  it("keeps Unified Oracle scoped to the four intended traditions", () => {
+  it("preserves Nakshatra, decan, and Manzil overlays alongside the four core systems", () => {
     const context = buildUnifiedSynthesisContext(reading);
     expect(context).toContain("KABBALAH LAYER");
-    expect(context).toContain("Shem angel");
-    expect(context).toContain("Mapped King Wen hexagram");
-    expect(context).not.toContain("Nakshatra interval overlaps");
-    expect(context).not.toContain("Arabic Manzil interval overlaps");
-    expect(UNIFIED_SYNTHESIS_INSTRUCTION).not.toContain("NAKSHATRA / DECAN / MANAZIL");
+    expect(context).toContain("ELIGIBLE MINOR-ARCANA OVERLAYS");
+    expect(context).toContain("Nakshatra interval overlaps");
+    expect(context).toContain("Arabic Manzil interval overlaps");
+    expect(context).toContain("NAKSHATRA / DECAN / MANAZIL: Not applicable");
+    expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("NAKSHATRA / DECAN / MANAZIL ELIGIBILITY");
+    expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("Preserve partial overlaps");
+    expect(UNIFIED_SYNTHESIS_INSTRUCTION).not.toContain("chakra");
   });
 
   it("includes Kabbalah for all Tarot cards without applying it to the I Ching cast", () => {
