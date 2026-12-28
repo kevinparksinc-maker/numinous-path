@@ -3,7 +3,7 @@ import { buildCompanionPrompt } from "./companion-prompt";
 import { buildUnifiedSynthesisContext } from "../lib/unified-synthesis";
 import { buildSpreadSynthesisContext } from "../lib/spread-synthesis";
 import { buildPositionIntelligenceContext, buildRelationshipAnalysisInstruction } from "../lib/spread-intelligence";
-import { buildHermeticTarotContext, buildTarotIChingGroupContext } from "../lib/hermetic-tarot";
+import { buildTarotIChingGroupContext } from "../lib/hermetic-tarot";
 import { invokeLLM } from "./_core/llm";
 
 type CompanionTurn = { role: "user" | "assistant"; content: string };
@@ -113,7 +113,6 @@ async function interpretBatch(
           "Original question: " + (reading.intention || "No question supplied; do not invent one."),
           "Spread: " + reading.spreadName,
           buildUnifiedSynthesisContext(subset),
-          buildHermeticTarotContext(subset.cards),
           buildSpreadSynthesisContext(subset),
           buildPositionIntelligenceContext(subset),
         ].join("\n\n")
