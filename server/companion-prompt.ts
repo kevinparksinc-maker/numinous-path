@@ -4,6 +4,7 @@ import { buildSpreadSynthesisContext } from "../lib/spread-synthesis";
 import { buildUnifiedSynthesisContext, UNIFIED_SYNTHESIS_INSTRUCTION } from "../lib/unified-synthesis";
 import { NUMINOUS_READING_INSTRUCTION } from "../lib/reading-voice";
 import { buildPositionIntelligenceContext } from "../lib/spread-intelligence";
+import { buildHermeticTarotContext } from "../lib/hermetic-tarot";
 import type { ActiveReading } from "../shared/reading";
 
 export function buildCompanionPrompt(reading: ActiveReading, options: { includeEvidence?: boolean } = {}) {
@@ -46,6 +47,7 @@ export function buildCompanionPrompt(reading: ActiveReading, options: { includeE
       cardContext,
       synthesisContext,
       ...(reading.method === "unified" ? [buildUnifiedSynthesisContext(reading)] : []),
+      ...(reading.method === "tarot" || reading.method === "unified" || reading.method === "lunar" ? [buildHermeticTarotContext(reading.cards)] : []),
       "Previous reading (may contain interpretation errors; use as context, not as unquestionable authority): " + reading.initialReading.slice(0, 4500),
     ] : []),
   ].filter(Boolean).join("\n");
