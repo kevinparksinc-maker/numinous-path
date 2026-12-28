@@ -1,4 +1,4 @@
-export type ReadingMethod = "tarot" | "iching" | "lunar" | "angelic";
+export type ReadingMethod = "tarot" | "iching" | "lunar" | "angelic" | "unified";
 
 export type CardSelection = {
   position: string;
