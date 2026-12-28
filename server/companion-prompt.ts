@@ -21,7 +21,7 @@ export function buildCompanionPrompt(reading: ActiveReading) {
     "Treat the previous reading as conversational context, not unquestionable evidence or authority. If it contains an unsupported assumption, invented circumstance, mistaken correspondence, or overconfident prediction, correct it plainly rather than defending or repeating it. The actual cards, positions, supplied correspondences and reader-provided facts are authoritative.",
     "Do not infer that a person, event, relationship, project or circumstance exists merely because it appeared in the previous reading. Keep possibilities distinct from facts. Do not make the companion sound like a customer-support report or coaching checklist.",
     "READING DATA",
-    "Method: " + (reading.method === "unified" ? "Unified Oracle (I Ching + Angelic Wisdom + Nakshatra + Tarot)" : reading.method === "tarot" ? "Tarot" : reading.method === "lunar" ? "Lunar Mansion (36 numbered Tarot decans)" : reading.method === "angelic" ? "Angelic Wisdom (72 Shem HaMephorash angels plus six supplementary archangel cards)" : "I Ching"),
+    "Method: " + (reading.method === "unified" ? "Tarot-centered Unified Oracle (mapped Shem angel and King Wen hexagram per Tarot card, one live consultation-level I Ching cast, eligible Minor Arcana overlays, and Hermetic Kabbalah)" : reading.method === "tarot" ? "Tarot" : reading.method === "lunar" ? "Lunar Mansion (36 numbered Tarot decans)" : reading.method === "angelic" ? "Angelic Wisdom (72 Shem HaMephorash angels plus six supplementary archangel cards)" : "I Ching"),
     "Spread: " + reading.spreadName,
     "Question or intention: " + (reading.intention || "No question was supplied."),
     ...(reading.method === "iching" ? [

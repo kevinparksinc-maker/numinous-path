@@ -40,3 +40,8 @@ export function castIChingReading() {
 export function deriveOutcomePattern(pattern:string,changingPositions:number[]):string {
   return pattern.split("").map((bit,index)=>changingPositions.includes(index+1)?(bit==="1"?"0":"1"):bit).join("");
 }
+
+/** Return a canonical King Wen hexagram by its number. */
+export function getHexagramByNumber(number: number): Hexagram | null {
+  return HEXAGRAMS.find((hexagram) => hexagram.number === number) ?? null;
+}

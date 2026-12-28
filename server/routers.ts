@@ -17,7 +17,7 @@ const activeReadingSchema = z.object({
     position: z.string().min(1).max(120),
     card: z.string().min(1).max(1800),
     reversed: z.boolean(),
-  })).min(1).max(10),
+  })).min(1).max(11),
   initialReading: z.string().max(50000),
 });
 
@@ -34,7 +34,7 @@ export const appRouter = router({
     design: publicProcedure
       .input(z.object({
         question: z.string().trim().max(1200).default(""),
-        method: z.enum(["tarot", "lunar", "iching", "angelic"]),
+        method: z.enum(["tarot", "lunar", "iching", "angelic", "unified"]),
       }))
       .mutation(async ({ input }) => {
         try {
@@ -50,13 +50,15 @@ export const appRouter = router({
                   "Do not select a preset layout or force a fixed card count. Identify the distinct dimensions that need examination, then use only enough positions to cover them.",
                   "Use 2 to 10 positions. Focused matters usually need 2 to 5; use more only when genuinely necessary.",
                   "Every position must examine a different dimension and be phrased as a clear, specific question or investigative focus. Avoid duplicates, vague spiritual filler, leading questions, assumed personal circumstances, another person's private thoughts, and guaranteed outcomes.",
-                  input.method === "iching"
-                    ? "This is an I Ching spread. Each position will receive its own complete six-line cast. Design positions as distinct aspects for separate I Ching consultations, not Tarot card meanings or card positions."
-                    : input.method === "lunar"
-                      ? "This is Lunar Mansion divination using the 36 numbered Minor Arcana decans. Every position will receive one numbered decan card."
-                      : input.method === "angelic"
-                      ? "This is Angelic Wisdom using the 72 Shem HaMephorash angels and six separate supplementary archangels. Each position receives one angel card; do not mix the six supplementary cards into the numbered 72."
-                      : "This is Tarot divination. Every position will receive one Tarot card.",
+                  input.method === "unified"
+                    ? "This is the Tarot-centered Unified Oracle. Every position receives one Tarot card; each card activates its deterministic mapped Shem angel and King Wen hexagram. The consultation receives one independent live six-line I Ching cast, shared across the spread. Only numbered Minor Arcana Two through Ten receive Nakshatra, decan, astrology, and Manzil overlays. Do not draw an independent Nakshatra. Kabbalah is a secondary Tarot lens. The mapped angel and hexagram enrich the position but never override its exact purpose."
+                    : input.method === "iching"
+                      ? "This is an I Ching spread. Each position will receive its own complete six-line cast. Design positions as distinct aspects for separate I Ching consultations, not Tarot card meanings or card positions."
+                      : input.method === "lunar"
+                        ? "This is Lunar Mansion divination using the 36 numbered Minor Arcana decans. Every position will receive one numbered decan card."
+                        : input.method === "angelic"
+                          ? "This is Angelic Wisdom using the 72 Shem HaMephorash angels and six separate supplementary archangels. Each position receives one angel card; do not mix the six supplementary cards into the numbered 72."
+                          : "This is Tarot divination. Every position will receive one Tarot card.",
                   openConsultation
                     ? "No question was supplied. Design an open consultation that gives a useful reading of the reader's present condition, underlying influences, meaningful tension, and possible direction without inventing a specific life situation."
                     : "Build the spread around this exact question. Do not broaden it into a generic life reading.",
