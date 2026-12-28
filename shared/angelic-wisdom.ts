@@ -131,9 +131,13 @@ export const ANGELIC_WISDOM_DECK = [
 
 export function findAngelCard(query: string) {
   const normalized = query.trim().toLowerCase();
+  // Prefer canonical card names over aliases. "Michael" is a supplementary
+  // archangel card, while "Mikael" is a distinct numbered Shem angel whose
+  // historical transliteration list also includes "Michael".
+  const exactName = ANGELIC_WISDOM_DECK.find((card) => card.name.toLowerCase() === normalized);
+  if (exactName) return exactName;
   return ANGELIC_WISDOM_DECK.find((card) =>
-    card.name.toLowerCase() === normalized ||
-    ("aliases" in card && card.aliases.some((alias) => alias.toLowerCase() === normalized))
+    "aliases" in card && card.aliases.some((alias) => alias.toLowerCase() === normalized)
   );
 }
 
