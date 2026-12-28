@@ -82,4 +82,16 @@ describe("staged Companion orchestration", () => {
     expect(finalPayload.messages[1].content).toContain("Explain the mapped angel");
     expect(finalPayload.maxTokens).toBe(1800);
   });
+  it("distills long conversation turns in bounded chunks instead of dropping their beginning", async () => {
+    const longTurn = "A detailed reader message. ".repeat(600);
+    const result = await runStagedCompanionReply(reading, [
+      { role: "user", content: longTurn },
+    ]);
+
+    expect(invokeMock).toHaveBeenCalled();
+    expect(invokeMock.mock.calls[0][0].messages[1].content.length).toBeLessThanOrEqual(5500);
+    expect(invokeMock.mock.calls[0][0].messages[0].content).toContain("Preserve the reader's exact question wording");
+    expect(result.stages).toBeGreaterThan(3);
+  });
+
 });
