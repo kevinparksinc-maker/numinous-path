@@ -17,7 +17,7 @@ const activeReadingSchema = z.object({
     position: z.string().min(1).max(120),
     card: z.string().min(1).max(1800),
     reversed: z.boolean(),
-  })).min(1).max(10),
+  })).min(1).max(11),
   initialReading: z.string().max(50000),
 });
 
