@@ -98,7 +98,7 @@ describe("Tarot-centered Unified Oracle synthesis", () => {
     const prompt = buildCompanionPrompt(reading);
 
     expect(prompt).toContain("Tarot-centered Unified Oracle");
-    expect(prompt).toContain("NUMINOUS UNIFIED ORACLE — TAROT-CENTERED SYNTHESIS");
+    expect(prompt).toContain("UNIFIED ORACLE — SYSTEM-SPECIFIC EVIDENCE ADDENDUM");
     expect(prompt).toContain("Mapped King Wen hexagram");
     expect(prompt).toContain("LIVE CONSULTATION-LEVEL I CHING CAST");
     expect(prompt).toContain("Changing lines: 2, 5");
