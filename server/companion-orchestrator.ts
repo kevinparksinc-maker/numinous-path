@@ -204,10 +204,10 @@ export async function runStagedCompanionReply(
 
   const finalUserContent = [
     "COMPLETE POSITION EVIDENCE NOTES",
-    evidenceNotes.join("\\n\\n"),
+    evidenceNotes.join("\n\n"),
     "READER CONVERSATION",
     conversationContext(conversationMessages),
-  ].join("\\n\\n");
+  ].join("\n\n");
 
   let finalResult: Awaited<ReturnType<typeof invokeLLM>>;
   try {
@@ -238,7 +238,7 @@ export async function runStagedCompanionReply(
             role: "system",
             content: "Compress these divination position findings into a faithful evidence ledger. Preserve every position label, card, mapped angel, mapped hexagram, live-cast distinction, Kabbalah detail, eligible Nakshatra/decan/Manzil overlay, and meaningful tension. Do not add meanings or omit evidence. Return compact prose.",
           },
-          { role: "user", content: noteBatch.join("\\n\\n") },
+          { role: "user", content: noteBatch.join("\n\n") },
         ],
       });
       const compactText = responseText(compacted);
@@ -256,10 +256,10 @@ export async function runStagedCompanionReply(
           role: "user",
           content: [
             "COMPACTED COMPLETE POSITION EVIDENCE",
-            compactNotes.join("\\n\\n"),
+            compactNotes.join("\n\n"),
             "READER CONVERSATION",
             conversationContext(conversationMessages),
-          ].join("\\n\\n"),
+          ].join("\n\n"),
         },
       ],
     });
