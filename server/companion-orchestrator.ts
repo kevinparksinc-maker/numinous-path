@@ -149,20 +149,66 @@ export async function runStagedCompanionReply(
 
   const finalUserContent = [
     "COMPLETE POSITION EVIDENCE NOTES",
-    evidenceNotes.join("\n\n"),
+    evidenceNotes.join("\\n\\n"),
     "READER CONVERSATION",
     conversationContext(messages),
-  ].join("\n\n");
+  ].join("\\n\\n");
 
-  const finalResult = await invokeLLM({
-    model: modelName(),
-    maxTokens: messages.length === 1 ? 3000 : 1800,
-    reasoningEffort: "low",
-    messages: [
-      { role: "system", content: finalSystem },
-      { role: "user", content: finalUserContent },
-    ],
-  });
+  let finalResult: Awaited<ReturnType<typeof invokeLLM>>;
+  try {
+    finalResult = await invokeLLM({
+      model: modelName(),
+      maxTokens: messages.length === 1 ? 3000 : 1800,
+      reasoningEffort: "low",
+      messages: [
+        { role: "system", content: finalSystem },
+        { role: "user", content: finalUserContent },
+      ],
+    });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "";
+    if (!detail.includes("GROQ_INPUT_TOO_LARGE")) throw error;
+
+    // If the final synthesis alone is too large, compact the position notes
+    // in small independent calls, then retry the master synthesis once.
+    const compactNotes: string[] = [];
+    for (let index = 0; index < evidenceNotes.length; index += 2) {
+      const noteBatch = evidenceNotes.slice(index, index + 2);
+      const compacted = await invokeLLM({
+        model: modelName(),
+        maxTokens: 900,
+        reasoningEffort: "low",
+        messages: [
+          {
+            role: "system",
+            content: "Compress these divination position findings into a faithful evidence ledger. Preserve every position label, card, mapped angel, mapped hexagram, live-cast distinction, Kabbalah detail, eligible Nakshatra/decan/Manzil overlay, and meaningful tension. Do not add meanings or omit evidence. Return compact prose.",
+          },
+          { role: "user", content: noteBatch.join("\\n\\n") },
+        ],
+      });
+      const compactText = responseText(compacted);
+      if (!compactText) throw new Error("COMPANION_COMPACTION_EMPTY: Evidence compaction returned no text.");
+      compactNotes.push(compactText);
+    }
+
+    finalResult = await invokeLLM({
+      model: modelName(),
+      maxTokens: messages.length === 1 ? 3000 : 1800,
+      reasoningEffort: "low",
+      messages: [
+        { role: "system", content: finalSystem },
+        {
+          role: "user",
+          content: [
+            "COMPACTED COMPLETE POSITION EVIDENCE",
+            compactNotes.join("\\n\\n"),
+            "READER CONVERSATION",
+            conversationContext(messages),
+          ].join("\\n\\n"),
+        },
+      ],
+    });
+  }
   const message = responseText(finalResult);
   if (!message) throw new Error("GROQ_EMPTY_RESPONSE: Final synthesis returned no text.");
   return { message, stages: stageCount + 1 };
