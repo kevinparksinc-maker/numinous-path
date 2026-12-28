@@ -136,6 +136,20 @@ export function buildTarotHexagramGroups(cards: CardSelection[]): TarotHexagramG
   return groups;
 }
 
+export function buildTarotIChingGroupContext(cards: CardSelection[]): string {
+  return [
+    "COMPLETE TAROT-GENERATED I CHING LINE REGISTER",
+    ...buildTarotHexagramGroups(cards).map((group) => {
+      const lineRegister = group.cards.map((card) =>
+        "Line " + card.ichingLine!.position + " — " + card.card + ": " + card.ichingLine!.state
+      ).join("; ");
+      return group.complete
+        ? "Group " + group.group + ": " + lineRegister + ". Primary hexagram: " + group.primary?.number + " " + group.primary?.name + " — " + group.primary?.title + ". Changing lines: " + (group.changingPositions.length ? group.changingPositions.join(", ") : "none") + ". Relating hexagram: " + group.outcome?.number + " " + group.outcome?.name + " — " + group.outcome?.title + "."
+        : "Group " + group.group + " (partial): " + lineRegister + ". Only " + group.cards.length + " of six lines are present; do not invent a complete hexagram.";
+    }),
+  ].join("\n");
+}
+
 export function buildHermeticTarotContext(cards: CardSelection[]): string {
   const tarotCards = cards.filter((card) => card.ichingLine || getHermeticShemPair(card.card));
   const cardEvidence = tarotCards.map((card) => {
