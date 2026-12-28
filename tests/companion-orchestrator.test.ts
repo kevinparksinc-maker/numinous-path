@@ -77,7 +77,7 @@ describe("staged Companion orchestration", () => {
   it("keeps follow-up context in the final answer request", async () => {
     await runStagedCompanionReply(reading, [
       { role: "assistant", content: "The previous interpretation." },
-      { role: "user", content: "Explain the mapped angel in the protection position." },
+      { role: "user", content: "Explain the Hermetic day/night Shem angels in the protection position." },
     ]);
 
     const finalPayload = invokeMock.mock.calls.at(-1)?.[0];
