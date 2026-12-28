@@ -28,6 +28,8 @@ describe("Tarot-centered Unified Oracle crosswalk", () => {
   it("gives every Tarot card one deterministic angel and one deterministic hexagram", () => {
     expect(UNIFIED_TAROT_CROSSWALK).toHaveLength(78);
     for (const card of UNIFIED_TAROT_CROSSWALK) {
+      expect(card.angelThemes.length).toBeGreaterThan(0);
+      expect(card.rationale.length).toBeGreaterThan(30);
       expect(getUnifiedCardCorrespondence(card.card)).toMatchObject({
         card: card.card,
         angelNumber: card.angelNumber,
