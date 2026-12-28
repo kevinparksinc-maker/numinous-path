@@ -9,7 +9,7 @@ import { buildHermeticTarotContext } from "./hermetic-tarot";
  */
 export const UNIFIED_SYNTHESIS_INSTRUCTION = `UNIFIED ORACLE — HERMETIC TAROT FOUNDATION
 
-This addendum extends Numinous Path's authoritative NUMINOUS_READING_INSTRUCTION. The master interpretation framework remains authoritative and must not be replaced, shortened, or turned into output headings.
+This addendum extends Numinous Path's authoritative NUMINOUS_READING_INSTRUCTION. Its fourteen internal reasoning functions remain in force; the master interpretation framework must not be replaced, shortened, or turned into output headings.
 
 HERMETIC TAROT AS THE FOUNDATION
 Use the 78-card Hermetic Tarot structure and its Golden Dawn-derived astrological, elemental, planetary, and Hermetic Qabalah correspondences as the primary Tarot framework. Preserve each card's specific identity and exact spread position. The deck's historical correspondences are a foundation, not a reason to force a meaning unsupported by the card or question. Treat Golden Dawn Hermetic Qabalah as a Western esoteric Tarot lineage, not as universal Jewish doctrine.
