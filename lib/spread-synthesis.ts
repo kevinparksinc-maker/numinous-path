@@ -19,7 +19,7 @@ export function buildSpreadSynthesisContext(reading: ActiveReading): string {
     "- Reversed cards: " + cards.filter((card) => card.reversed).length + " of " + cards.length,
   ];
 
-  if (reading.method === "iching") {
+  if (reading.method === "unified") {\n    lines.push("- This is a unified four-system reading. The source records are independent evidence; do not calculate Tarot suit statistics across non-Tarot entries.");\n    lines.push("- Do not treat shared keywords as proof of a traditional correspondence. Compare actual meanings and preserve differences.");\n    return lines.join("\\n");\n  }\n\n  if (reading.method === "iching") {
     lines.push("- This is an I Ching reading; do not apply Tarot suit or Major Arcana statistics.");
     return lines.join("\n");
   }
