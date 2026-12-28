@@ -15,7 +15,10 @@ import { invokeLLM } from "../server/_core/llm";
 describe("Numinous Path Groq companion", () => {
   beforeEach(() => {
     groqEnv.groqApiKey = "test-secret";
+    groqEnv.groqModel = "openai/gpt-oss-120b";
     groqEnv.aiPrimaryProvider = "groq";
+    groqEnv.forgeApiKey = "";
+    groqEnv.forgeApiUrl = "";
   });
   afterEach(() => vi.unstubAllGlobals());
 
