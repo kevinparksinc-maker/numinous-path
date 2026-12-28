@@ -1,4 +1,4 @@
-import type { ActiveReading, CardSelection, CompanionMessage } from "../shared/reading";
+import type { ActiveReading, CardSelection } from "../shared/reading";
 import { buildCompanionPrompt } from "./companion-prompt";
 import { invokeLLM } from "./_core/llm";
 
@@ -34,7 +34,7 @@ function conversationContext(messages: CompanionMessage[]): string {
 async function interpretBatch(
   reading: ActiveReading,
   cards: CardSelection[],
-  messages: CompanionMessage[],
+  messages: Array<{ role: "user" | "assistant"; content: string }>,
   batchNumber: number,
   totalBatches: number,
 ): Promise<string> {
