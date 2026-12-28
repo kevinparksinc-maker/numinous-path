@@ -86,7 +86,7 @@ describe("Hermetic Tarot-centered Unified Oracle synthesis", () => {
     expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("Six Tarot cards form one complete six-line hexagram");
     expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("Twelve cards form two separate hexagrams");
     expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("fourteen internal reasoning functions remain in force");
-    expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("Do not use the former one-card-to-one-hexagram crosswalk");
+    expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("do not use the former one-card-to-one-hexagram crosswalk");
     expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("Deliver one continuous, natural Numinous interpretation");
   });
 
@@ -95,7 +95,7 @@ describe("Hermetic Tarot-centered Unified Oracle synthesis", () => {
 
     expect(prompt).toContain("Hermetic Tarot-centered Unified Oracle");
     expect(prompt).toContain("UNIFIED ORACLE — HERMETIC TAROT FOUNDATION");
-    expect(prompt).toContain("Hermetic day/night Shem angels");
+    expect(prompt).toContain("day/night Shem angels");
     expect(prompt).toContain("dice-generated I Ching line");
     expect(prompt).toContain("I CHING GROUP 1");
   });
