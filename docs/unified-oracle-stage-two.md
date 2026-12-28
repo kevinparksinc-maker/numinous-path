@@ -10,6 +10,8 @@ A Unified Oracle reading is Tarot-centered. The selected Tarot cards are the str
 
 - One canonical Shem HaMephorash angel from the 72-fold sequence.
 - One mapped I Ching hexagram from the 64-hexagram King Wen sequence.
+- A Nakshatra interval overlay only when the Tarot card is one of the 36 numbered Minor Arcana cards from Two through Ten.
+- Applicable astrology/decan and Arabic Manzil interval data for those same 36 numbered Minor Arcana cards.
 - The existing Hermetic Tree of Life correspondence for the Tarot card.
 
 The six supplementary archangel cards are not part of the canonical 72 and must not be counted as angels 73–78.
@@ -40,6 +42,12 @@ The live cast is independent evidence. Compare it with the mapped hexagrams acti
 
 For a multi-position spread, cast one live I Ching figure for the consultation as a whole unless the spread architecture explicitly defines a position-specific cast. Do not silently create a separate cast for every Tarot card.
 
+## Nakshatra and decan boundary
+
+Do not draw an independent random Nakshatra in Unified Oracle. Nakshatras are a lighter correspondence overlay attached only to the 36 numbered Minor Arcana cards, Two through Ten, through the existing exact interval-overlap calculation. Do not attach Nakshatra overlays to Aces, court cards, or Major Arcana. Preserve the existing 27-name Nakshatra canon and distinguish interval overlays from live astronomical or natal-chart data.
+
+Arabic Manazil and the existing astrology/decan information may accompany those same 36 numbered Minor Arcana cards as derived interval/correspondence lenses. They are not additional independent oracle draws.
+
 ## Custom Unified spreads
 
 Unified Oracle must support the Spread Architect and custom spread builder.
@@ -49,7 +57,7 @@ Unified Oracle must support the Spread Architect and custom spread builder.
 - Recommend only the number of Tarot positions needed to investigate those dimensions; do not force a fixed card count.
 - Every position must have a specific, nonredundant purpose.
 - Allow the reader to edit and reorder positions before drawing.
-- Each position draws one Tarot card from the unified deck. That card carries its mapped Shem angel, mapped I Ching hexagram, and Kabbalistic Tree-of-Life correspondence.
+- Each position draws one Tarot card from the unified deck. That card carries its mapped Shem angel, mapped I Ching hexagram, and Kabbalistic Tree-of-Life correspondence; eligible Two–Ten numbered Minor Arcana also carry Nakshatra, decan, and Manzil overlays.
 - The consultation-level live I Ching cast remains shared across the spread.
 - Optional Kabbalistic correspondences may add context but must never override a position's purpose.
 - Permit an open consultation when no question is supplied; do not invent a hidden question.
@@ -63,7 +71,7 @@ It must:
 2. Interpret each Tarot card in its position and activate only that card's verified crosswalk records.
 3. Interpret the mapped angel and mapped hexagram on their own traditional terms, while clearly labeling the Numinous crosswalk as interpretive.
 4. Interpret the live I Ching primary figure, every changing line, and relating hexagram as a process of change.
-5. Integrate Tarot, I Ching, Kabbalah, and the Shem angels as one card-level system while preserving each tradition’s distinct provenance.
+5. Integrate Tarot, I Ching, Kabbalah, Shem angels, and eligible Nakshatra/decan/Manzil correspondences while preserving each tradition’s distinct provenance.
 6. Identify genuine convergence, contradiction, complementarity, and emergent patterns across positions and systems.
 7. Treat disagreement between mapped and live evidence as a real tension to explain, not as an error to hide.
 8. Weight evidence by relevance and specificity; do not give every layer equal space merely for symmetry.
@@ -77,6 +85,7 @@ It must:
 - Exactly 64 distinct King Wen hexagrams are represented, with exactly 14 deliberate additional placements.
 - No supplementary archangel is counted as a Shem angel.
 - Every Tarot card resolves to exactly one primary angel and one primary mapped hexagram.
+- Only Two–Ten Minor Arcana receive Nakshatra/Manzil/decan overlays.
 - Live I Ching casts preserve all six lines and correctly derive the relating hexagram.
 - A mapped/live hexagram disagreement is passed to the Companion without being normalized away.
 - Unified custom spreads can be architected, edited, reordered, drawn, saved, and interpreted.
@@ -97,6 +106,6 @@ A separate Tarot reference, Benebell Wen's [72 Shem Angels Reference Handout](ht
 Unified Oracle does not create a second master interpreter. It extends the existing `lib/reading-voice.ts` `NUMINOUS_READING_INSTRUCTION`, which is the Numinous adaptation of The Absolute's creator-approved Genesis Synthesis Protocol. The fourteen reasoning functions remain internal and are not exposed as fourteen output headings. Stage Two supplies only the Tarot-centered evidence model and provenance rules; it must not weaken the master target handling, precision, position-specific messages, convergence/tension analysis, human translation, integrity checks, or conversational no-headings/no-bullets delivery.
 
 
-## Four-system scope
+## Unified deck scope
 
-Unified Oracle contains exactly four traditions: Tarot, I Ching, Kabbalah, and the 72 Shem HaMephorash angels. Tarot supplies the 78-card physical/digital deck structure. Every Tarot card has one deterministic mapped angel, one deterministic mapped King Wen hexagram, and one Kabbalistic correspondence. The consultation also receives one independent live six-line I Ching cast. The Unified Oracle deck contains only these four traditions; existing independent reading modes remain separate and are not changed.
+The physical/digital backbone is the 78-card Tarot deck. Each Tarot card carries its deterministic Shem angel, King Wen hexagram, and Kabbalistic Tree-of-Life correspondence. A consultation also receives one independent live six-line I Ching cast. Existing Nakshatra, decan/astrology, and Arabic Manzil overlays remain attached to eligible numbered Minor Arcana Two through Ten using the established interval-overlap calculations. These are derived correspondences, not independent draws. Chakra correspondences are not part of Unified Oracle.
