@@ -9,70 +9,66 @@ const reading: ActiveReading = {
   id: "unified-test",
   createdAt: "2026-12-27T00:00:00.000Z",
   method: "unified",
-  spreadName: "Unified Oracle · Seven-Layer Synthesis",
+  spreadName: "Unified Oracle · Tarot-Centered Synthesis",
   intention: "What pattern is shaping this decision?",
   cards: [
     {
-      position: "I Ching · Present condition and change",
-      card: "Hexagram 5: Xu — Waiting\nPrimary pattern: 111010\nChanging lines: 2, 5\nOutcome: Hexagram 38: Kui — Opposition",
+      position: "I Ching · Consultation-wide live cast",
+      card: "Hexagram 5: Xu — Waiting\nPrimary pattern: 111010\nLine 1: 7 (yang, stable); Line 2: 6 (yin, changing); Line 3: 8 (yin, stable); Line 4: 7 (yang, stable); Line 5: 9 (yang, changing); Line 6: 7 (yang, stable)\nChanging lines: 2, 5\nOutcome: Hexagram 38: Kui — Opposition (110101)",
       reversed: false,
     },
-    { position: "Angelic Wisdom · Guiding influence", card: "Vehuiah", reversed: false },
-    { position: "Nakshatra · Underlying pattern", card: "Ashwini", reversed: false },
-    { position: "Tarot · Lived expression", card: "Three of Wands", reversed: false },
+    { position: "Tarot · Core condition", card: "Three of Wands", reversed: false },
+    { position: "Tarot · Hidden influence", card: "The Fool", reversed: true },
+    { position: "Tarot · Direction of movement", card: "Five of Cups", reversed: false },
   ],
   initialReading: "",
 };
 
-describe("Unified Oracle seven-layer evidence synthesis", () => {
-  it("passes four independent witnesses and the available derived correspondence lenses", () => {
+describe("Tarot-centered Unified Oracle synthesis", () => {
+  it("activates mapped angels and hexagrams for every Tarot position", () => {
     const context = buildUnifiedSynthesisContext(reading);
 
-    expect(context).toContain("Hexagram 5: Xu — Waiting");
-    expect(context).toContain("Shem HaMephorash angel #1");
-    expect(context).toContain("INDEPENDENTLY DRAWN NAKSHATRA: Ashwini");
-    expect(context).toContain("TAROT: Three of Wands");
-    expect(context).toContain("ASTROLOGY AND DECAN");
-    expect(context).toContain("Aries");
-    expect(context).toContain("NAKSHATRA INTERVAL OVERLAYS");
-    expect(context).toContain("ARABIC MANAZIL INTERVAL OVERLAYS");
-    expect(context).toContain("KABBALAH LAYER");
-    expect(context).toContain("Binah");
-    expect(context).toContain("Atziluth (Emanation)");
-    expect(context).toContain("Independent draw completeness: 4 of 4");
+    expect(context).toContain("TAROT POSITION COUNT: 3");
+    expect(context).toContain("TAROT POSITION: Tarot · Core condition");
+    expect(context).toContain("Mapped Shem angel: ");
+    expect(context).toContain("Shem HaMephorash angel #");
+    expect(context).toContain("Mapped King Wen hexagram: 46");
+    expect(context).toContain("Mapped King Wen hexagram: 25");
+    expect(context).toContain("Mapped King Wen hexagram: 19");
+    expect(context).toContain("The Numinous thematic association");
   });
 
-  it("does not invent decan overlays for a Major Arcana card while retaining its Kabbalah path", () => {
-    const context = buildUnifiedSynthesisContext({
-      ...reading,
-      cards: reading.cards.map((entry) =>
-        entry.position.startsWith("Tarot") ? { ...entry, card: "The Fool" } : entry
-      ),
-    });
+  it("preserves the consultation-level live cast and each changing line", () => {
+    const context = buildUnifiedSynthesisContext(reading);
 
-    expect(context).toContain("No numbered-minor decan mapping applies");
+    expect(context).toContain("LIVE CONSULTATION-LEVEL I CHING CAST");
+    expect(context).toContain("Hexagram 5: Xu — Waiting");
+    expect(context).toContain("Line 2: 6 (yin, changing)");
+    expect(context).toContain("Line 5: 9 (yang, changing)");
+    expect(context).toContain("Changing lines: 2, 5");
+    expect(context).toContain("Outcome: Hexagram 38: Kui — Opposition");
+    expect(context).toContain("mapped angel and mapped hexagram are deterministic Tarot crosswalk evidence");
+    expect(context).toContain("live I Ching cast is an independent consultation-level event");
+  });
+
+  it("applies Nakshatra, decan, and Manzil overlays only to eligible Two–Ten Minor Arcana", () => {
+    const context = buildUnifiedSynthesisContext(reading);
+
+    expect(context).toContain("ELIGIBLE MINOR-ARCANA OVERLAYS");
+    expect(context).toContain("Aries");
+    expect(context).toContain("Nakshatra interval overlaps");
+    expect(context).toContain("Arabic Manzil interval overlaps");
+    expect(context).toContain("NAKSHATRA / DECAN / MANAZIL: Not applicable");
+    expect(context).not.toContain("INDEPENDENTLY DRAWN NAKSHATRA");
+    expect(context).not.toContain("No independent Nakshatra");
+  });
+
+  it("includes Kabbalah for all Tarot cards without applying it to the I Ching cast", () => {
+    const context = buildUnifiedSynthesisContext(reading);
+
     expect(context).toContain("KABBALAH LAYER");
     expect(context).toContain("Aleph");
     expect(context).toContain("Keter ↔ Chokmah");
-  });
-
-  it("instructs the interpreter to distinguish independent draws from derived correspondences", () => {
-    expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("UNIFIED SEVEN-LAYER SYNTHESIS");
-    expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("Distinguish direct draws from calculated correspondence lenses");
-    expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("Do not present it as universal Jewish doctrine");
-  });
-
-  it("wires the complete evidence register into the companion prompt", () => {
-    const prompt = buildCompanionPrompt(reading);
-
-    expect(prompt).toContain("Unified Oracle");
-    expect(prompt).toContain("UNIFIED SEVEN-LAYER SYNTHESIS");
-    expect(prompt).toContain("ASTROLOGY AND DECAN");
-    expect(prompt).toContain("ARABIC MANAZIL INTERVAL OVERLAYS");
-    expect(prompt).toContain("KABBALAH LAYER");
-    expect(prompt).toContain("Hexagram 5: Xu — Waiting");
-  });
-  it("keeps Hermetic Tarot correspondences distinct from non-Tarot symbols", () => {
     expect(getKabbalahCard("The World")).toMatchObject({
       layer: "path",
       hebrewLetter: "Tav",
@@ -87,4 +83,22 @@ describe("Unified Oracle seven-layer evidence synthesis", () => {
     expect(getKabbalahCard("Hexagram 11")).toBeNull();
   });
 
+  it("instructs the Companion to preserve the distinction between mapped and live evidence", () => {
+    expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("Tarot is the shared 78-card backbone");
+    expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("six deliberate secondary placements");
+    expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("fourteen deliberate secondary placements");
+    expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("Never replace the live cast with a mapped hexagram");
+    expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("Do not draw an independent Nakshatra");
+    expect(UNIFIED_SYNTHESIS_INSTRUCTION).toContain("Do not present them as universally accepted historical attributions");
+  });
+
+  it("wires the complete Tarot-centered evidence register into the Companion prompt", () => {
+    const prompt = buildCompanionPrompt(reading);
+
+    expect(prompt).toContain("Tarot-centered Unified Oracle");
+    expect(prompt).toContain("NUMINOUS UNIFIED ORACLE — TAROT-CENTERED SYNTHESIS");
+    expect(prompt).toContain("Mapped King Wen hexagram");
+    expect(prompt).toContain("LIVE CONSULTATION-LEVEL I CHING CAST");
+    expect(prompt).toContain("Changing lines: 2, 5");
+  });
 });
