@@ -99,4 +99,4 @@ Unified Oracle does not create a second master interpreter. It extends the exist
 
 ## Four-system scope
 
-Unified Oracle contains exactly four traditions: Tarot, I Ching, Kabbalah, and the 72 Shem HaMephorash angels. Tarot supplies the 78-card physical/digital deck structure. Every Tarot card has one deterministic mapped angel, one deterministic mapped King Wen hexagram, and one Kabbalistic correspondence. The consultation also receives one independent live six-line I Ching cast. Lunar Mansion, Nakshatra, decan, Manzil, astrology, chakra, and other systems are not layers in this unified deck; their existing standalone modes or data are not modified.
+Unified Oracle contains exactly four traditions: Tarot, I Ching, Kabbalah, and the 72 Shem HaMephorash angels. Tarot supplies the 78-card physical/digital deck structure. Every Tarot card has one deterministic mapped angel, one deterministic mapped King Wen hexagram, and one Kabbalistic correspondence. The consultation also receives one independent live six-line I Ching cast. The Unified Oracle deck contains only these four traditions; existing independent reading modes remain separate and are not changed.
