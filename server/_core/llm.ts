@@ -326,7 +326,7 @@ async function invokeGroq(params: InvokeParams): Promise<InvokeResult> {
   if (params.reasoningEffort) {
     payload.reasoning_effort = params.reasoningEffort;
     // GPT-OSS exposes reasoning separately; do not return it as user-facing text.
-    if (/^openai\\/gpt-oss-(20b|120b)$/i.test(ENV.groqModel)) {
+    if (ENV.groqModel === "openai/gpt-oss-20b" || ENV.groqModel === "openai/gpt-oss-120b") {
       payload.include_reasoning = false;
     }
   }
