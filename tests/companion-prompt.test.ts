@@ -158,4 +158,13 @@ describe("companion prompt", () => {
     expect(angelic).toContain("Do not invent sigils, divine names");
   });
 
+  it("can build the full Companion instruction set without repeating position evidence", () => {
+    const prompt = buildCompanionPrompt(tarotReading, { includeEvidence: false });
+    expect(prompt).toContain("You are Numinous Path's master interpreter");
+    expect(prompt).toContain("INTENDED TARGET FOR THIS READING");
+    expect(prompt).toContain("Question or intention: Should I make a large investment?");
+    expect(prompt).not.toContain("Cards and positions:");
+    expect(prompt).not.toContain("Two of Wands");
+  });
+
 });

@@ -59,9 +59,12 @@ describe("companion router", () => {
       ],
     });
     expect(result.message).toBe("A synthesized answer.");
-    const request = invokeLLM.mock.calls[0][0];
-    expect(request.messages[0].content).toContain("Four of Pentacles");
-    expect(request.messages[1].content.length).toBeLessThanOrEqual(3000);
+    expect(invokeLLM).toHaveBeenCalledTimes(2);
+    const stageRequest = invokeLLM.mock.calls[0][0];
+    expect(stageRequest.messages[0].content).toContain("Four of Pentacles");
+    expect(stageRequest.messages[1].content.length).toBeLessThanOrEqual(6000);
+    const finalRequest = invokeLLM.mock.calls[1][0];
+    expect(finalRequest.messages[0].content).toContain("FINAL SYNTHESIS");
   });
 
   it("passes the active spread and recent conversation to the server-side model", async () => {
@@ -74,12 +77,12 @@ describe("companion router", () => {
     });
 
     expect(result.message).toBe("I have set the three images before you.");
-    expect(invokeLLM).toHaveBeenCalledWith(expect.objectContaining({
-      model: "claude-sonnet-4-6",
-      messages: expect.arrayContaining([
-        expect.objectContaining({ role: "system", content: expect.stringContaining("Two of Wands") }),
-        expect.objectContaining({ role: "user", content: "What does the choice ask of me?" }),
-      ]),
-    }));
+    expect(invokeLLM).toHaveBeenCalledTimes(2);
+    const stageRequest = invokeLLM.mock.calls[0][0];
+    expect(stageRequest.model).toBe("claude-sonnet-4-6");
+    expect(stageRequest.messages[0].content).toContain("Two of Wands");
+    const finalRequest = invokeLLM.mock.calls[1][0];
+    expect(finalRequest.messages[0].content).toContain("FINAL SYNTHESIS");
+    expect(finalRequest.messages[1].content).toContain("What does the choice ask of me?");
   });
 });

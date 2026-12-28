@@ -3,7 +3,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { invokeLLM } from "./_core/llm";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router } from "./_core/trpc";
-import { buildCompanionPrompt } from "./companion-prompt";
+import { runStagedCompanionReply } from "./companion-orchestrator";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 
@@ -132,19 +132,15 @@ export const appRouter = router({
       }))
       .mutation(async ({ input }) => {
         try {
-          const response = await invokeLLM({
-            model: process.env.GROQ_API_KEY ? (process.env.GROQ_MODEL || "openai/gpt-oss-120b") : "claude-sonnet-4-6",
-            maxTokens: input.messages.length === 1 ? 2500 : 1200,
-            reasoningEffort: "low",
-            messages: [
-              { role: "system", content: buildCompanionPrompt(input.reading) },
-              ...input.messages.slice(-4).map(message => ({ ...message, content: message.content.slice(0, 1500) })),
-            ],
+          // Analyze bounded position batches, then synthesize their complete evidence
+          // with the master Numinous framework. A 413 automatically splits a batch.
+          const result = await runStagedCompanionReply(input.reading, input.messages);
+          console.info("[Companion] Staged interpretation completed:", {
+            readingId: input.reading.id,
+            stages: result.stages,
+            positionCount: input.reading.cards.length,
           });
-          const content = response.choices[0]?.message?.content;
-          const message = typeof content === "string" ? content.trim() : "";
-          if (!message) throw new Error("GROQ_EMPTY_RESPONSE: No text returned.");
-          return { message };
+          return { message: result.message };
         } catch (error) {
           // Never return raw provider error bodies or request data.
           const detail = error instanceof Error ? error.message : "";
