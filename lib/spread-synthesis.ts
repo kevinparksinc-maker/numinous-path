@@ -35,10 +35,9 @@ export function buildSpreadSynthesisContext(reading: ActiveReading): string {
   if (reading.method === "angelic") {
     const angelEntries = cards.map((entry) => ({ entry, angel: findAngelCard(entry.card) }));
     lines.push("- This is Angelic Wisdom; do not apply Tarot suit, rank, or Major Arcana statistics.");
-    lines.push("- Numbered Shem angels present: " + angelEntries.filter((item) => item.angel && "number" in item.angel).map((item) => item.angel!.name).join(", "));
-    lines.push("- Supplementary archangel cards present: " + angelEntries.filter((item) => item.angel && !("number" in item.angel)).map((item) => item.angel!.name).join(", "));
-    lines.push("- Traditional choir groups represented: " + [...new Set(angelEntries.flatMap((item) => item.angel && "group" in item.angel ? [item.angel.group] : []))].join(", "));
-    lines.push("- Treat these as structural observations, not predetermined meanings. Interpret each angel's identity in its actual position and question.");
+    lines.push("- Shem angel names: " + angelEntries.filter((item) => item.angel && "number" in item.angel).map((item) => item.angel!.name).join(", "));
+    lines.push("- Supplementary archangel names: " + angelEntries.filter((item) => item.angel && !("number" in item.angel)).map((item) => item.angel!.name).join(", "));
+    lines.push("- Keep the two traditions distinct. Interpret each angel's identity in its actual position and question; do not recite deck structure or reference details.");
     return lines.join("\n");
   }
 
