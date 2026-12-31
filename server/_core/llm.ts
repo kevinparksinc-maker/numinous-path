@@ -390,13 +390,15 @@ async function askGroq(params: InvokeParams, apiKey: string, timeoutMs: number):
 
   if (!response.ok) {
     const status = response.status;
-    const reason = status === 429
-      ? "rate_limit"
-      : status === 401 || status === 403
-        ? "auth"
-        : status === 408 || status === 425 || status >= 500
-          ? "server"
-          : "request";
+    const reason = status === 413
+      ? "input_too_large"
+      : status === 429
+        ? "rate_limit"
+        : status === 401 || status === 403
+          ? "auth"
+          : status === 408 || status === 425 || status >= 500
+            ? "server"
+            : "request";
     console.warn("[Groq] HTTP request failed:", { status });
     throw new ApiProviderError("GROQ", reason, status);
   }
