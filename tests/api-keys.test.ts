@@ -46,8 +46,10 @@ describe("Gemini failover", () => {
     vi.stubGlobal("fetch", fetchMock);
     await expect(invokeGemini([{ role: "user", content: "hi" }])).resolves.toBe("recovered");
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(String(fetchMock.mock.calls[0][1]?.body)).toContain("test-primary");
-    expect(String(fetchMock.mock.calls[1][1]?.body)).toContain("gemini-3.5-flash-lite");
+    const firstCall = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const secondCall = fetchMock.mock.calls[1] as unknown as [string, RequestInit];
+    expect(String(firstCall[1]?.body)).toContain("test-primary");
+    expect(String(secondCall[1]?.body)).toContain("gemini-3.5-flash-lite");
   });
 
   it("moves to the next model after a timeout", async () => {
