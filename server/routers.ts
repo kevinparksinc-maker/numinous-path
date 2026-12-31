@@ -37,11 +37,13 @@ function parseSpreadDesign(content: string) {
     description?: unknown;
     positions?: unknown;
   };
-  const result = z.object({
+  const validation = z.object({
     name: z.string().trim().min(1),
     description: z.string().trim().min(1),
     positions: z.array(z.string().trim().min(4)).min(2).max(10),
-  }).parse(parsed);
+  }).safeParse(parsed);
+  if (!validation.success) throw new Error("SPREAD_DESIGN_INVALID: Gemini/Groq returned an invalid spread structure.");
+  const result = validation.data;
   const name = result.name.slice(0, 60).trim();
   const description = result.description.slice(0, 220).trim();
   const positions = result.positions.map((position) => position.trim().slice(0, 180).trim());
@@ -124,7 +126,7 @@ export const appRouter = router({
           const code = failure?.reason === "not_configured" || detail.includes("not configured") ? "AI_NOT_CONFIGURED"
             : failure?.reason === "input_too_large" ? "AI_INPUT_TOO_LARGE"
             : failure?.reason === "rate_limit" ? "AI_RATE_LIMITED"
-            : detail.includes("SPREAD_DESIGN") || error instanceof z.ZodError || error instanceof SyntaxError ? "AI_SPREAD_DESIGN_FAILED"
+            : detail.includes("SPREAD_DESIGN") || error instanceof SyntaxError ? "AI_SPREAD_DESIGN_FAILED"
             : "AI_PROVIDER_ERROR";
           // Capture a bounded diagnostic (provider code/status or parser message),
           // but never log the prompt, question, or generated reading content.
