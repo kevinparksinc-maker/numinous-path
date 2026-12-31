@@ -370,9 +370,8 @@ async function askGroq(params: InvokeParams, apiKey: string, timeoutMs: number):
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
-  let response: Response;
   try {
-    response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -381,41 +380,42 @@ async function askGroq(params: InvokeParams, apiKey: string, timeoutMs: number):
       body: JSON.stringify(payload),
       signal: controller.signal,
     });
-  } catch {
+
+    if (!response.ok) {
+      const status = response.status;
+      const reason = status === 413
+        ? "input_too_large"
+        : status === 429
+          ? "rate_limit"
+          : status === 401 || status === 403
+            ? "auth"
+            : status === 408 || status === 425 || status >= 500
+              ? "server"
+              : "request";
+      console.warn("[Groq] HTTP request failed:", { status });
+      throw new ApiProviderError("GROQ", reason, status);
+    }
+
+    let result: InvokeResult;
+    try {
+      result = await response.json() as InvokeResult;
+    } catch {
+      throw new ApiProviderError("GROQ", "server", response.status);
+    }
+    const assistantMessage = result.choices?.[0]?.message;
+    const answer = assistantMessage?.content;
+    const hasToolCalls = Array.isArray(assistantMessage?.tool_calls) && assistantMessage.tool_calls.length > 0;
+    if (!hasToolCalls && (typeof answer !== "string" || !answer.trim())) {
+      throw new ApiProviderError("GROQ", "empty");
+    }
+    return result;
+  } catch (error) {
+    if (error instanceof ApiProviderError) throw error;
     if (controller.signal.aborted) throw new ApiProviderError("GROQ", "timeout");
     throw new ApiProviderError("GROQ", "network");
   } finally {
     clearTimeout(timer);
   }
-
-  if (!response.ok) {
-    const status = response.status;
-    const reason = status === 413
-      ? "input_too_large"
-      : status === 429
-        ? "rate_limit"
-        : status === 401 || status === 403
-          ? "auth"
-          : status === 408 || status === 425 || status >= 500
-            ? "server"
-            : "request";
-    console.warn("[Groq] HTTP request failed:", { status });
-    throw new ApiProviderError("GROQ", reason, status);
-  }
-
-  let result: InvokeResult;
-  try {
-    result = await response.json() as InvokeResult;
-  } catch {
-    throw new ApiProviderError("GROQ", "server", response.status);
-  }
-  const assistantMessage = result.choices?.[0]?.message;
-  const answer = assistantMessage?.content;
-  const hasToolCalls = Array.isArray(assistantMessage?.tool_calls) && assistantMessage.tool_calls.length > 0;
-  if (!hasToolCalls && (typeof answer !== "string" || !answer.trim())) {
-    throw new ApiProviderError("GROQ", "empty");
-  }
-  return result;
 }
 
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
