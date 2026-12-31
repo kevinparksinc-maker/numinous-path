@@ -141,6 +141,22 @@ export const TAROT_SPREADS: TarotSpread[] = [
     "accent": "moss"
   },
   {
+    "id": "as-above-so-below",
+    "name": "As Above, So Below",
+    "description": "Explore the connection between divine guidance, your present position, the earthly foundation, and the thoughts and actions moving in light and shadow. The bottom-of-the-deck card is the foundation of the entire reading.",
+    "positions": [
+      "Where You Stand",
+      "Your Connection to the Divine",
+      "So Below",
+      "Thoughts in the Light",
+      "Thoughts in the Shadow",
+      "Actions in the Light",
+      "Actions in the Shadow",
+      "Bottom of the Deck · Foundation"
+    ],
+    "accent": "gold"
+  },
+  {
     "id": "crossroads",
     "name": "Crossroads",
     "description": "Clarify what is ending, what is opening, and what must be chosen.",
