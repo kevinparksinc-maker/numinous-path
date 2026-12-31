@@ -156,7 +156,7 @@ describe("companion prompt", () => {
     expect(angelic).toContain("Do not call the selections “angel cards” or describe how the deck is organized.");
     expect(angelic).toContain("Do not use numbered or titled position sections; keep the reading as connected natural prose.");
     expect(angelic).toContain("weave all positions into one coherent reading");
-    expect(angelic).toContain("Give the reader the actual interpretation in plain language.");
+    expect(angelic).toContain("Preserve authentic angelic and Kabbalistic language where it is meaningful, but explain unfamiliar terms simply.");
     expect(angelic).not.toContain("Shem HaMephorash angel #");
     expect(angelic).not.toContain("traditional choir grouping");
   });
