@@ -204,6 +204,9 @@ export async function runStagedCompanionReply(
   // the raw card register; all position evidence arrives through stage notes.
   const finalSystem = [
     buildCompanionPrompt(reading, { includeEvidence: false }),
+    ...(reading.method === "angelic" ? [
+      "ANGELIC FINAL-READING REQUIREMENT: Do not collapse the angels into a keyword summary. Give every drawn angel its own clearly labeled position section. For each one, identify who the angel is, explain the meaning of its traditional themes, and state what its presence means in that exact position and in relation to the reader's stated question. The reader must be able to understand why THIS angel appeared HERE. Then synthesize how the angels work together as one message. The angel reference metadata is evidence for interpretation, never a substitute for interpretation."
+    ] : []),
     "FINAL SYNTHESIS — COMPLETE READING",
     "The position evidence notes below cover every Tarot position (or every position for a non-Unified method). They are the detailed findings from the staged analysis, not optional context. Synthesize all of them with the consultation-level live I Ching cast and the original question. Preserve each position's direct message, mapped angel and mapped hexagram, Kabbalah, and every eligible Nakshatra/decan/Manzil overlay. Identify convergence and disagreement without forcing agreement. Do not omit a position merely because another stage covered it.",
     "Deliver one complete, natural, continuous Numinous reading in the required voice. Do not mention stages, batches, internal analysis, or orchestration. Do not produce a report, checklist, or separate system chapters. Answer the reader's latest question directly when this is a follow-up; for an initial request, give the full integrated reading.",
