@@ -1,6 +1,8 @@
 import { COOKIE_NAME } from "../shared/const.js";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { invokeLLM } from "./_core/llm";
+import { invokeGemini } from "./gemini";
+import { apiKeys } from "./api-keys";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router } from "./_core/trpc";
 import { runStagedCompanionReply } from "./companion-orchestrator";
@@ -26,6 +28,29 @@ const companionMessageSchema = z.object({
   content: z.string().min(1).max(50000),
 });
 
+function parseSpreadDesign(content: string) {
+  const start = content.indexOf("{");
+  const end = content.lastIndexOf("}");
+  if (start < 0 || end <= start) throw new Error("SPREAD_DESIGN_EMPTY");
+  const parsed = JSON.parse(content.slice(start, end + 1)) as {
+    name?: unknown;
+    description?: unknown;
+    positions?: unknown;
+  };
+  const result = z.object({
+    name: z.string().trim().min(1),
+    description: z.string().trim().min(1),
+    positions: z.array(z.string().trim().min(4)).min(2).max(10),
+  }).parse(parsed);
+  const name = result.name.slice(0, 60).trim();
+  const description = result.description.slice(0, 220).trim();
+  const positions = result.positions.map((position) => position.trim().slice(0, 180).trim());
+  if (new Set(positions.map((position) => position.toLowerCase())).size !== positions.length) {
+    throw new Error("SPREAD_DESIGN_DUPLICATE_POSITIONS");
+  }
+  return { name, description, positions };
+}
+
 export const appRouter = router({
   // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
@@ -39,8 +64,8 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         try {
           const openConsultation = !input.question;
-          const response = await invokeLLM({
-            model: process.env.GROQ_API_KEY ? (process.env.GROQ_MODEL || "openai/gpt-oss-120b") : "claude-sonnet-4-6",
+          const request: Parameters<typeof invokeLLM>[0] = {
+            model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
             maxTokens: 3000,
             responseFormat: { type: "json_object" },
             reasoningEffort: "low",
@@ -69,24 +94,30 @@ export const appRouter = router({
               },
               { role: "user", content: openConsultation ? "Design an open " + input.method + " consultation. No question was supplied." : "Design a " + input.method + " spread for this exact question:\n" + input.question },
             ],
-          });
-          const raw = response.choices[0]?.message?.content;
-          const content = typeof raw === "string" ? raw.trim() : "";
-          const json = (() => { const start = content.indexOf("{"); const end = content.lastIndexOf("}"); return start >= 0 && end > start ? content.slice(start, end + 1) : ""; })();
-          if (!json) throw new Error("SPREAD_DESIGN_EMPTY");
-          const parsed = JSON.parse(json) as { name?: unknown; description?: unknown; positions?: unknown };
-          const result = z.object({
-            name: z.string().trim().min(1),
-            description: z.string().trim().min(1),
-            positions: z.array(z.string().trim().min(4)).min(2).max(10),
-          }).parse(parsed);
-          // Keep the architect resilient to verbose model output: normalize each
-          // field to the UI limits instead of rejecting the entire spread.
-          const name = result.name.slice(0, 60).trim();
-          const description = result.description.slice(0, 220).trim();
-          const positions = result.positions.map((position) => position.trim().slice(0, 180).trim());
-          if (new Set(positions.map((position) => position.toLowerCase())).size !== positions.length) throw new Error("SPREAD_DESIGN_DUPLICATE_POSITIONS");
-          return { name, description, positions };
+          };
+
+          let designed: { name: string; description: string; positions: string[] } | undefined;
+          if (apiKeys("GEMINI").length) {
+            try {
+              const generated = await invokeGemini(
+                request.messages as Parameters<typeof invokeGemini>[0],
+                { maxTokens: 3000, responseFormat: "json_object" },
+              );
+              // Validate the complete structured result before accepting Gemini.
+              designed = parseSpreadDesign(generated);
+            } catch (error) {
+              console.warn("[Spread Architect] Gemini attempt failed validation/provider; falling back to Groq:", {
+                errorName: error instanceof Error ? error.name : "UnknownError",
+              });
+            }
+          }
+          if (!designed) {
+            const response = await invokeLLM(request);
+            const raw = response.choices[0]?.message?.content;
+            const content = typeof raw === "string" ? raw.trim() : "";
+            designed = parseSpreadDesign(content);
+          }
+          return designed;
         } catch (error) {
           const detail = error instanceof Error ? error.message : "";
           const code = detail.includes("NOT_CONFIGURED") || detail.includes("not configured") ? "AI_NOT_CONFIGURED" : detail.includes("GROQ_INPUT_TOO_LARGE") ? "AI_INPUT_TOO_LARGE" : detail.includes("RATE_LIMITED") ? "AI_RATE_LIMITED" : detail.includes("SPREAD_DESIGN") ? "AI_SPREAD_DESIGN_FAILED" : "AI_PROVIDER_ERROR";
