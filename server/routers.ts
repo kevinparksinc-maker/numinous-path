@@ -2,7 +2,7 @@ import { COOKIE_NAME } from "../shared/const.js";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { invokeLLM } from "./_core/llm";
 import { invokeGemini } from "./gemini";
-import { apiKeys } from "./api-keys";
+import { ApiProviderError, apiKeys } from "./api-keys";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router } from "./_core/trpc";
 import { runStagedCompanionReply } from "./companion-orchestrator";
@@ -119,8 +119,13 @@ export const appRouter = router({
           }
           return designed;
         } catch (error) {
+          const failure = error instanceof ApiProviderError ? error : undefined;
           const detail = error instanceof Error ? error.message : "";
-          const code = detail.includes("NOT_CONFIGURED") || detail.includes("not configured") ? "AI_NOT_CONFIGURED" : detail.includes("GROQ_INPUT_TOO_LARGE") ? "AI_INPUT_TOO_LARGE" : detail.includes("RATE_LIMITED") ? "AI_RATE_LIMITED" : detail.includes("SPREAD_DESIGN") ? "AI_SPREAD_DESIGN_FAILED" : "AI_PROVIDER_ERROR";
+          const code = failure?.reason === "not_configured" || detail.includes("not configured") ? "AI_NOT_CONFIGURED"
+            : failure?.reason === "input_too_large" ? "AI_INPUT_TOO_LARGE"
+            : failure?.reason === "rate_limit" ? "AI_RATE_LIMITED"
+            : detail.includes("SPREAD_DESIGN") || error instanceof z.ZodError || error instanceof SyntaxError ? "AI_SPREAD_DESIGN_FAILED"
+            : "AI_PROVIDER_ERROR";
           // Capture a bounded diagnostic (provider code/status or parser message),
           // but never log the prompt, question, or generated reading content.
           const diagnostic = detail
@@ -174,14 +179,15 @@ export const appRouter = router({
           return { message: result.message };
         } catch (error) {
           // Never return raw provider error bodies or request data.
+          const failure = error instanceof ApiProviderError ? error : undefined;
           const detail = error instanceof Error ? error.message : "";
           const code =
-            detail.includes("GROQ_NOT_CONFIGURED") || detail.includes("not configured") ? "AI_NOT_CONFIGURED" :
-            detail.includes("GROQ_INPUT_TOO_LARGE") ? "AI_INPUT_TOO_LARGE" :
-            detail.includes("GROQ_AUTH_FAILED") ? "AI_AUTH_FAILED" :
-            detail.includes("GROQ_RATE_LIMITED") ? "AI_RATE_LIMITED" :
-            detail.includes("GROQ_TIMEOUT") ? "AI_TIMEOUT" :
-            detail.includes("GROQ_EMPTY_RESPONSE") ? "AI_EMPTY_RESPONSE" :
+            failure?.reason === "not_configured" || detail.includes("not configured") ? "AI_NOT_CONFIGURED" :
+            failure?.reason === "input_too_large" ? "AI_INPUT_TOO_LARGE" :
+            failure?.reason === "auth" ? "AI_AUTH_FAILED" :
+            failure?.reason === "rate_limit" ? "AI_RATE_LIMITED" :
+            failure?.reason === "timeout" ? "AI_TIMEOUT" :
+            failure?.reason === "empty" ? "AI_EMPTY_RESPONSE" :
             "AI_PROVIDER_ERROR";
           const providerDiagnostic = detail.match(/status=(\d{3}) code=([a-zA-Z0-9_.-]{1,100})/);
           console.warn("[Companion] AI provider failure:", {
