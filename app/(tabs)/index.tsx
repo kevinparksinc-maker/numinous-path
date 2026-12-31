@@ -21,7 +21,36 @@ import type { ActiveReading, CardSelection } from "@/shared/reading";
 type Stage = "home" | "intention" | "method" | "spread" | "custom-spread" | "draw-method" | "manual" | "reading";
 type DrawMethod = "app" | "physical";
 
-const intentionGroups: Array<[string, string[]]> = [["Relationships & Love",["What is the real condition of this relationship?","What is being communicated and what is going unsaid?","What pattern keeps repeating between us?","What would support a healthier connection?","What boundary or truth needs attention?","How can I approach reconciliation wisely?"]],["Work, Money & Direction",["Where should I focus my effort professionally?","What is blocking progress in my work?","What opportunity am I overlooking?","How can I make wiser use of my resources?","What should I understand before changing direction?","What is the next practical step toward stability?"]],["Decisions & Crossroads",["What am I not seeing clearly about this choice?","What are the likely costs of each path?","What information do I still need?","What is within my control right now?","What would make this decision more grounded?","What happens if I keep the current pattern?"]],["Self-Knowledge & Shadow",["What pattern am I ready to understand?","What am I avoiding or refusing to name?","What strength am I underusing?","Which belief deserves to be questioned?","What part of myself needs attention?","How can I act with greater integrity?"]],["Healing & Renewal",["What needs care and patience right now?","What is supporting my recovery or renewal?","What is draining my energy or attention?","What can I release without denying its importance?","What would a sustainable next step look like?"]],["Family, Home & Community",["What dynamic is shaping my family situation?","What responsibility is truly mine?","Where is a boundary needed?","How can I strengthen my sense of belonging?","What needs to be addressed in my home life?"]],["Purpose, Creativity & Spiritual Life",["What direction is asking for my attention?","How can I bring an idea into practical form?","What am I being invited to learn?","How can I align my actions with my values?","What deserves deeper reflection?"]],["Open Consultation",["What is most important for me to understand now?","What am I not yet asking?","What influence is shaping this moment?","What should I pay attention to next?"]]];
+const intentionGroups: Array<[string, string[]]> = [
+  ["Gambling, Betting & Self-Mastery", [
+    "What mindset am I bringing into gambling right now?",
+    "Is my energy clear and disciplined, or am I feeling rushed, frustrated, or impulsive?",
+    "What pattern in my recent betting am I not seeing?",
+    "Where do I tend to sabotage my own strategy?",
+    "What triggers me to abandon my limits or chase a loss?",
+    "What should I recognize before making another bet?",
+    "What am I overlooking when I assess a matchup or wager?",
+    "Where might I be mistaking a hunch for evidence?",
+    "What does my current relationship with risk need me to understand?",
+    "What boundary would best protect my bankroll and judgment?",
+    "Would stepping away be wiser than continuing right now?",
+    "What can I learn from my recent wins, losses, or near-misses?",
+    "What would a disciplined betting session look like for me?",
+    "What early warning sign tells me I'm no longer making clear decisions?",
+    "What am I seeking through gambling beyond the money?",
+    "What should I focus on to make more consistent decisions?",
+    "What symbolic lucky number can I use as a personal focus today, without treating it as a prediction of a winning result?",
+    "What is the most important thing I need to change about how I approach betting?"
+  ]],
+  ["Work, Money & Direction", ["Where should I focus my effort professionally?","What is blocking progress in my work?","What opportunity am I overlooking?","How can I make wiser use of my resources?","What should I understand before changing direction?","What is the next practical step toward stability?"]],
+  ["Decisions & Crossroads", ["What am I not seeing clearly about this choice?","What are the likely costs of each path?","What information do I still need?","What is within my control right now?","What would make this decision more grounded?","What happens if I keep the current pattern?"]],
+  ["Self-Knowledge & Shadow", ["What pattern am I ready to understand?","What am I avoiding or refusing to name?","What strength am I underusing?","Which belief deserves to be questioned?","What part of myself needs attention?","How can I act with greater integrity?"]],
+  ["Healing & Renewal", ["What needs care and patience right now?","What is supporting my recovery or renewal?","What is draining my energy or attention?","What can I release without denying its importance?","What would a sustainable next step look like?"]],
+  ["Family, Home & Community", ["What dynamic is shaping my family situation?","What responsibility is truly mine?","Where is a boundary needed?","How can I strengthen my sense of belonging?","What needs to be addressed in my home life?"]],
+  ["Purpose, Creativity & Spiritual Life", ["What direction is asking for my attention?","How can I bring an idea into practical form?","What am I being invited to learn?","How can I align my actions with my values?","What deserves deeper reflection?"]],
+  ["Open Consultation", ["What is most important for me to understand now?","What am I not yet asking?","What influence is shaping this moment?","What should I pay attention to next?"]],
+  ["Relationships & Love", ["What is the real condition of this relationship?","What is being communicated and what is going unsaid?","What pattern keeps repeating between us?","What would support a healthier connection?","What boundary or truth needs attention?","How can I approach reconciliation wisely?"]]
+];
 
 function formatIChingCast(cast: ReturnType<typeof castIChingReading>) {
   const lines = cast.lines.map((line) => `Line ${line.position}: ${line.value} (${line.yang ? "yang" : "yin"}${line.changing ? ", changing" : ", stable"})`).join("; ");
