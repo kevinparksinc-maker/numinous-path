@@ -1,5 +1,5 @@
 import { castIChingReading } from "./iching";
-import { angelCardContext, drawAngelCards } from "../shared/angelic-wisdom";
+import { drawAngelCards } from "../shared/angelic-wisdom";
 
 export type ReadingMethod = "tarot" | "iching" | "lunar" | "angelic";
 
@@ -167,7 +167,7 @@ export function createReading(method: ReadingMethod, intention: string): Reading
       intention: intention.trim(),
       symbol: angel,
       subtitle: "An angelic symbol for the matter before you",
-      reflection: `The selected angel is ${angel}. ${angelCardContext(angel)} This is a symbolic selection; its full contextual interpretation belongs to the Angelic Wisdom reading and Companion.`,
+      reflection: `The angel ${angel} is the focus of this reading. Its message should be understood through the question and the position it holds in the spread.`,
       discernment,
       accent: "moss",
     };
