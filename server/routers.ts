@@ -184,7 +184,7 @@ export const appRouter = router({
           const failure = error instanceof ApiProviderError ? error : undefined;
           const detail = error instanceof Error ? error.message : "";
           const code =
-            failure?.reason === "not_configured" || detail.includes("not configured") ? "AI_NOT_CONFIGURED" :
+            failure?.reason === "not_configured" || /not[ _]configured/i.test(detail) ? "AI_NOT_CONFIGURED" :
             failure?.reason === "input_too_large" ? "AI_INPUT_TOO_LARGE" :
             failure?.reason === "auth" ? "AI_AUTH_FAILED" :
             failure?.reason === "rate_limit" ? "AI_RATE_LIMITED" :
