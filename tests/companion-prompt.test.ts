@@ -151,16 +151,11 @@ describe("companion prompt", () => {
     });
     expect(angelic).toContain("Method: Angelic Wisdom");
     expect(angelic).toContain("ANGELIC WISDOM INTERPRETATION");
-    expect(angelic).toContain("72-fold Shem HaMephorash");
-    expect(angelic).toContain("six separate supplementary archangel cards");
-    expect(angelic).toContain("Shem HaMephorash angel #1");
-    expect(angelic).toContain("outside the numbered 72");
-    expect(angelic).toContain("Do not invent sigils, divine names");
-    expect(angelic).toContain("ANGELIC READING OUTPUT CONTRACT");
-    expect(angelic).toContain("WHAT ITS PRESENCE MEANS");
-    expect(angelic).toContain("translate those themes into a direct message for this position");
-    expect(angelic).toContain("Do not merely repeat the angel number, choir, or keyword list");
-    expect(angelic).toContain("Do not output reference-database prose");
+     expect(angelic).toContain("Do not invent sigils, divine names");
+    expect(angelic).toContain("Do not output database descriptions, catalog metadata, choir labels, research notes, or reference-source disclaimers.");
+    expect(angelic).toContain("Give the reader the actual interpretation in plain language.");
+    expect(angelic).not.toContain("Shem HaMephorash angel #");
+    expect(angelic).not.toContain("traditional choir grouping");
   });
 
   it("can build the full Companion instruction set without repeating position evidence", () => {
