@@ -54,6 +54,25 @@ describe("staged Companion orchestration", () => {
     expect(result.message).toContain("Stage evidence");
   });
 
+  it("keeps Angelic final synthesis continuous and free of deck metadata", async () => {
+    await runStagedCompanionReply({
+      ...reading,
+      method: "angelic",
+      spreadName: "Angelic Wisdom",
+      cards: [
+        { position: "Central message", card: "Vehuiah", reversed: false },
+        { position: "Guidance", card: "Michael", reversed: false },
+      ],
+    }, [{ role: "user", content: "What is the message?" }]);
+
+    const finalSystem = invokeMock.mock.calls.at(-1)?.[0].messages[0].content;
+    expect(finalSystem).toContain("distinct, unmistakable interpretation by name and exact position");
+    expect(finalSystem).toContain("coherent, continuous reading");
+    expect(finalSystem).toContain("Do not use titled or numbered position sections");
+    expect(finalSystem).toContain("Do not call the selections “angel cards.”");
+    expect(finalSystem).not.toContain("clearly labeled position section");
+  });
+
   it("subdivides a batch when the provider rejects its input size", async () => {
     invokeMock
       .mockRejectedValueOnce(new Error("GROQ_INPUT_TOO_LARGE: status=413 code=rate_limit_exceeded"))

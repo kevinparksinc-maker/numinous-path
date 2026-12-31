@@ -48,7 +48,7 @@ describe("spread synthesis evidence", () => {
     expect(context).toContain("do not apply Tarot suit");
     expect(context).not.toContain("Major Arcana cards:");
   });
-  it("reports Shem angels and supplementary archangels without Tarot statistics", () => {
+  it("keeps Shem angels distinct from supplementary archangels without exposing deck metadata", () => {
     const context = buildSpreadSynthesisContext({
       ...makeReading([
         { position: "Core message", card: "Vehuiah", reversed: false },
@@ -57,10 +57,10 @@ describe("spread synthesis evidence", () => {
       method: "angelic",
     });
     expect(context).toContain("This is Angelic Wisdom");
-    expect(context).toContain("Numbered Shem angels present: Vehuiah");
-    expect(context).toContain("Supplementary archangel cards present: Michael");
-    expect(context).toContain("Traditional choir groups represented: Seraphim");
-    expect(context).not.toContain("Major Arcana cards:");
+    expect(context).toContain("Shem angel names: Vehuiah");
+    expect(context).toContain("Supplementary archangel names: Michael");
+    expect(context).toContain("Keep the two traditions distinct");
+    expect(context).not.toMatch(/angel #|choir|group [1-9]|catalog metadata|Major Arcana cards:/i);
   });
 
 });

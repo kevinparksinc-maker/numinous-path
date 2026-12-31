@@ -2,7 +2,26 @@ import { lunarMansionContext } from "../shared/lunar-mansion";
 import { buildSpreadSynthesisContext } from "../lib/spread-synthesis";
 import { buildUnifiedSynthesisContext, UNIFIED_SYNTHESIS_INSTRUCTION } from "../lib/unified-synthesis";
 import { NUMINOUS_READING_INSTRUCTION } from "../lib/reading-voice";
+import { findAngelCard } from "../shared/angelic-wisdom";
 import type { ActiveReading } from "../shared/reading";
+
+function buildAngelicReferenceContext(reading: ActiveReading): string {
+  const entries = reading.cards.map((entry) => {
+    const angel = findAngelCard(entry.card);
+    if (!angel) return entry.position + ": " + entry.card + " — no verified reference themes supplied; do not invent them.";
+    if ("themes" in angel) {
+      return entry.position + ": " + angel.name + " — supplied interpretive themes: " + angel.themes.join(", ") + ".";
+    }
+    return entry.position + ": " + angel.name + " — supplementary archangel; no specific interpretive themes are supplied in this reference.";
+  });
+  return [
+    "ANGELIC REFERENCE EVIDENCE — INTERNAL USE ONLY",
+    "The following are concise, paraphrased themes supplied for interpretation, not text to repeat or display. They are not guaranteed powers or universal doctrine.",
+    "Use each angel's themes as a starting point, then interpret them through the exact position, the reader's actual question, and the relationships among the angels. Turn the themes into a clear, direct spiritual message about the matter being asked. Explain what this angel is saying here, why its meaning fits this position, and how it changes or supports the whole reading.",
+    "Do not recite the theme words as a list, mention that reference themes were supplied, expose catalog or research details, or add numbers, choir/group attributions, source disclaimers, sigils, divine names, astrological details, offices, or guidebook claims. Never invent specific meanings for supplementary angels when no verified themes are supplied.",
+    ...entries,
+  ].join("\n");
+}
 
 export function buildCompanionPrompt(reading: ActiveReading, options: { includeEvidence?: boolean } = {}) {
   const includeEvidence = options.includeEvidence !== false;
@@ -24,6 +43,7 @@ export function buildCompanionPrompt(reading: ActiveReading, options: { includeE
     "Method: " + (reading.method === "unified" ? "Tarot-centered Unified Oracle (mapped Shem angel and King Wen hexagram per Tarot card, one live consultation-level I Ching cast, eligible Minor Arcana overlays, and Hermetic Kabbalah)" : reading.method === "tarot" ? "Tarot" : reading.method === "lunar" ? "Lunar Mansion (36 numbered Tarot decans)" : reading.method === "angelic" ? "Angelic Wisdom (72 Shem HaMephorash angels plus six supplementary archangel cards)" : "I Ching"),
     "Spread: " + reading.spreadName,
     "Question or intention: " + (reading.intention || "No question was supplied."),
+    ...(reading.method === "angelic" ? [buildAngelicReferenceContext(reading)] : []),
     ...(reading.method === "iching" ? [
       "I CHING CAST EVIDENCE: Each position contains a separate complete six-line three-coin cast. The cast data includes the primary hexagram, all six line values and yin/yang states, which lines are changing, and the resulting hexagram. Treat these supplied results as fixed evidence. Never recalculate, alter, omit, or invent a line or hexagram.",
       "Interpret every position's cast in relation to that position and then synthesize the casts as one spread. Distinguish each primary condition from its own resulting figure. Explain how the positions reinforce, qualify, or challenge one another. Do not treat multiple position casts as one six-line figure.",
@@ -33,7 +53,7 @@ export function buildCompanionPrompt(reading: ActiveReading, options: { includeE
       "Do not dump line numbers or coin values into the prose. Use them internally to interpret the structure and movement. Name a hexagram only when doing so genuinely helps explain the reading.",
     ] : []),
     ...(reading.method === "angelic" ? [
-      "ANGELIC WISDOM INTERPRETATION: Interpret each angel by its name and supplied identity. Explain its specific message in the assigned position and how it narrows the actual question. Do not output database descriptions, catalog metadata, choir labels, research notes, or reference-source disclaimers. Give the reader the actual interpretation in plain language. Do not invent sigils, divine names, offices, planetary or zodiac correspondences, or quotations from a guidebook. This is symbolic interpretation, not verified fact or guaranteed prediction."
+      "ANGELIC WISDOM INTERPRETATION: Read every named angel as a distinct spiritual symbol. Explain its actual message in the exact position it occupies, why it belongs there, and how it reinforces, qualifies, or challenges the other angels. Make every angel’s contribution clear, then weave all positions into one coherent reading that answers the reader’s question. Preserve authentic angelic and Kabbalistic language where it is meaningful, but explain unfamiliar terms simply. Never expose angel numbers, choir names or group numbers, database fields, catalog descriptions, theme lists, internal notes, source citations, or deck-guidebook metadata. Do not call the selections “angel cards” or describe how the deck is organized. Do not use numbered or titled position sections; keep the reading as connected natural prose. Do not invent sigils, divine names, offices, planetary or zodiac correspondences, or guidebook quotations. This is a symbolic interpretation, not verified fact or a guaranteed prediction."
     ] : []),
     ...(includeEvidence ? [
       "Cards and positions:",

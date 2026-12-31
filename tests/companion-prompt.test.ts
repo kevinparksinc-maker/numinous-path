@@ -152,10 +152,38 @@ describe("companion prompt", () => {
     expect(angelic).toContain("Method: Angelic Wisdom");
     expect(angelic).toContain("ANGELIC WISDOM INTERPRETATION");
      expect(angelic).toContain("Do not invent sigils, divine names");
-    expect(angelic).toContain("Do not output database descriptions, catalog metadata, choir labels, research notes, or reference-source disclaimers.");
-    expect(angelic).toContain("Give the reader the actual interpretation in plain language.");
+    expect(angelic).toContain("Never expose angel numbers, choir names or group numbers, database fields, catalog descriptions, theme lists, internal notes, source citations, or deck-guidebook metadata.");
+    expect(angelic).toContain("Do not call the selections “angel cards” or describe how the deck is organized.");
+    expect(angelic).toContain("Do not use numbered or titled position sections; keep the reading as connected natural prose.");
+    expect(angelic).toContain("weave all positions into one coherent reading");
+    expect(angelic).toContain("Preserve authentic angelic and Kabbalistic language where it is meaningful, but explain unfamiliar terms simply.");
     expect(angelic).not.toContain("Shem HaMephorash angel #");
     expect(angelic).not.toContain("traditional choir grouping");
+  });
+
+  it("supplies angel-specific meaning internally without exposing catalog metadata", () => {
+    const angelic = buildCompanionPrompt({
+      ...tarotReading,
+      method: "angelic" as const,
+      spreadName: "The Pillar of Practical Stability Spread",
+      intention: "What needs attention to make my life more stable?",
+      cards: [
+        { position: "Immediate Foundation", card: "Hahaiah", reversed: false },
+        { position: "Divine Alignment", card: "Lecabel", reversed: false },
+        { position: "Practical Action", card: "Menadel", reversed: false },
+        { position: "Internal Obstacle", card: "Iah-hel", reversed: false },
+        { position: "Sustained Outcome", card: "Mikael", reversed: false },
+      ],
+    });
+
+    expect(angelic).toContain("ANGELIC REFERENCE EVIDENCE — INTERNAL USE ONLY");
+    expect(angelic).toContain("Immediate Foundation: Hahaiah — supplied interpretive themes: refuge, dreams, hidden mysteries, discretion.");
+    expect(angelic).toContain("Divine Alignment: Lecabel — supplied interpretive themes: knowledge, teaching, mathematics, agriculture.");
+    expect(angelic).toContain("Practical Action: Menadel — supplied interpretive themes: work, livelihood, stability, release from unjust constraint.");
+    expect(angelic).toContain("Internal Obstacle: Iah-hel — supplied interpretive themes: wisdom, philosophy, solitude, tranquility.");
+    expect(angelic).toContain("Sustained Outcome: Mikael — supplied interpretive themes: travel safety, uncovering conspiracies, diplomacy, discernment.");
+    expect(angelic).toContain("Turn the themes into a clear, direct spiritual message");
+    expect(angelic).not.toMatch(/Shem HaMephorash angel #|traditional choir grouping|group [1-9] of 9|source reference:/i);
   });
 
   it("can build the full Companion instruction set without repeating position evidence", () => {
