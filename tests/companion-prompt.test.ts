@@ -152,7 +152,10 @@ describe("companion prompt", () => {
     expect(angelic).toContain("Method: Angelic Wisdom");
     expect(angelic).toContain("ANGELIC WISDOM INTERPRETATION");
      expect(angelic).toContain("Do not invent sigils, divine names");
-    expect(angelic).toContain("Do not output database descriptions, catalog metadata, choir labels, research notes, or reference-source disclaimers.");
+    expect(angelic).toContain("Never expose angel numbers, choir names or group numbers, database fields, catalog descriptions, theme lists, internal notes, source citations, or deck-guidebook metadata.");
+    expect(angelic).toContain("Do not call the selections “angel cards” or describe how the deck is organized.");
+    expect(angelic).toContain("Do not use numbered or titled position sections; keep the reading as connected natural prose.");
+    expect(angelic).toContain("weave all positions into one coherent reading");
     expect(angelic).toContain("Give the reader the actual interpretation in plain language.");
     expect(angelic).not.toContain("Shem HaMephorash angel #");
     expect(angelic).not.toContain("traditional choir grouping");
