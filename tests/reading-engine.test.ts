@@ -24,6 +24,16 @@ describe("reading engine", () => {
     expect(reading.reflection).not.toMatch(/Primary Hexagram|Outcome Hexagram|Changing lines:|Line [1-6]:|Old yin|Old yang|Young yin|Young yang/);
   });
 
+  it("keeps a quick Angelic reading free of angel numbers, choir labels, and catalog metadata", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    const reading = createReading("angelic", "What should I understand now?");
+
+    expect(reading.method).toBe("angelic");
+    expect(reading.symbol).toBe("Vehuiah");
+    expect(reading.reflection).toContain("The angel Vehuiah");
+    expect(reading.reflection).not.toMatch(/angel card|Shem HaMephorash|choir|group [1-9]|angel #|catalog|metadata|reference/i);
+  });
+
   it("keeps a past-present-future spread focused on the human meaning and full arc", () => {
     const spread = createPastPresentFutureSpread();
     const [past, present, future] = spread.positions;
