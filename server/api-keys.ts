@@ -7,6 +7,7 @@ export type ProviderFailureReason =
   | "network"
   | "server"
   | "request"
+  | "input_too_large"
   | "empty"
   | "not_configured";
 
