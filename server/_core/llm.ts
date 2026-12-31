@@ -1,4 +1,5 @@
 import { ENV } from "./env";
+import { ApiProviderError, apiKeys } from "../api-keys";
 
 export type Role = "system" | "user" | "assistant" | "tool" | "function";
 
@@ -315,8 +316,38 @@ const fetchWithBackoff = async (url: string, init: FetchInit): Promise<Response>
 
 // Numinous Path's AI companion uses Groq through the server only.
 // No browser code should ever receive GROQ_API_KEY.
+function groqKeys() {
+  const primary = ENV.groqApiKey ? [{ name: "GROQ_API_KEY", value: ENV.groqApiKey }] : [];
+  return [...primary, ...apiKeys("GROQ").filter((key) => key.value !== ENV.groqApiKey)];
+}
+
 async function invokeGroq(params: InvokeParams): Promise<InvokeResult> {
-  if (!ENV.groqApiKey) throw new Error("GROQ_NOT_CONFIGURED: Set GROQ_API_KEY in Render.");
+  const keys = groqKeys();
+  if (!keys.length) throw new ApiProviderError("GROQ", "not_configured");
+  const deadline = Date.now() + 90_000;
+  let lastError: unknown;
+
+  for (const key of keys) {
+    const remainingMs = deadline - Date.now();
+    if (remainingMs <= 0) throw new ApiProviderError("GROQ", "timeout");
+    try {
+      return await askGroq(params, key.value, Math.min(60_000, remainingMs));
+    } catch (error) {
+      lastError = error;
+      const failure = error instanceof ApiProviderError ? error : new ApiProviderError("GROQ", "network");
+      console.warn("[Groq] key attempt failed:", {
+        keyName: key.name,
+        reason: failure.reason,
+        status: failure.status,
+      });
+      // A bad request cannot be repaired by changing credentials.
+      if (!["auth", "rate_limit", "timeout", "network", "server"].includes(failure.reason)) throw error;
+    }
+  }
+  throw lastError ?? new ApiProviderError("GROQ", "request");
+}
+
+async function askGroq(params: InvokeParams, apiKey: string, timeoutMs: number): Promise<InvokeResult> {
   const payload: Record<string, unknown> = {
     model: ENV.groqModel,
     messages: params.messages.map(normalizeMessage),
@@ -325,7 +356,6 @@ async function invokeGroq(params: InvokeParams): Promise<InvokeResult> {
   };
   if (params.reasoningEffort) {
     payload.reasoning_effort = params.reasoningEffort;
-    // GPT-OSS exposes reasoning separately; do not return it as user-facing text.
     if (ENV.groqModel === "openai/gpt-oss-20b" || ENV.groqModel === "openai/gpt-oss-120b") {
       payload.include_reasoning = false;
     }
@@ -338,68 +368,61 @@ async function invokeGroq(params: InvokeParams): Promise<InvokeResult> {
   const format = normalizeResponseFormat(params);
   if (format) payload.response_format = format;
 
-  // Limit request time and never retry a rate limit automatically: the free tier
-  // should not be hammered by queued retries.
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 60_000);
-  let response: Response;
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        authorization: `Bearer ${ENV.groqApiKey}`,
+        authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify(payload),
       signal: controller.signal,
     });
+
+    if (!response.ok) {
+      const status = response.status;
+      const reason = status === 413
+        ? "input_too_large"
+        : status === 429
+          ? "rate_limit"
+          : status === 401 || status === 403
+            ? "auth"
+            : status === 408 || status === 425 || status >= 500
+              ? "server"
+              : "request";
+      console.warn("[Groq] HTTP request failed:", { status });
+      throw new ApiProviderError("GROQ", reason, status);
+    }
+
+    let result: InvokeResult;
+    try {
+      result = await response.json() as InvokeResult;
+    } catch {
+      throw new ApiProviderError("GROQ", "server", response.status);
+    }
+    const assistantMessage = result.choices?.[0]?.message;
+    const answer = assistantMessage?.content;
+    const hasToolCalls = Array.isArray(assistantMessage?.tool_calls) && assistantMessage.tool_calls.length > 0;
+    if (!hasToolCalls && (typeof answer !== "string" || !answer.trim())) {
+      throw new ApiProviderError("GROQ", "empty");
+    }
+    return result;
   } catch (error) {
-    if (controller.signal.aborted) throw new Error("GROQ_TIMEOUT: The AI service did not respond in time.");
-    throw new Error("GROQ_NETWORK_ERROR: Could not reach Groq.");
+    if (error instanceof ApiProviderError) throw error;
+    if (controller.signal.aborted) throw new ApiProviderError("GROQ", "timeout");
+    throw new ApiProviderError("GROQ", "network");
   } finally {
     clearTimeout(timer);
   }
-  if (!response.ok) {
-    // Read only the provider's machine-readable error code. Never log or expose
-    // the response body, which may contain request-related details.
-    let providerCode = "unknown";
-    try {
-      const errorBody = (await response.json()) as {
-        error?: { code?: unknown; type?: unknown };
-      };
-      const candidate = errorBody.error?.code ?? errorBody.error?.type;
-      if (typeof candidate === "string" && /^[a-zA-Z0-9_.-]{1,100}$/.test(candidate)) {
-        providerCode = candidate;
-      }
-    } catch {
-      // Some upstream failures return an empty or non-JSON body.
-    }
-    console.error("[Groq] HTTP request failed", {
-      status: response.status,
-      errorCode: providerCode,
-    });
-    if (response.status === 429) throw new Error(`GROQ_RATE_LIMITED: status=${response.status} code=${providerCode}`);
-    if (response.status === 413) throw new Error(`GROQ_INPUT_TOO_LARGE: status=${response.status} code=${providerCode}`);
-    if (response.status === 401 || response.status === 403) throw new Error(`GROQ_AUTH_FAILED: status=${response.status} code=${providerCode}`);
-    throw new Error(`GROQ_REQUEST_FAILED: status=${response.status} code=${providerCode}`);
-  }
-  const result = (await response.json()) as InvokeResult;
-  const assistantMessage = result.choices?.[0]?.message;
-  const answer = assistantMessage?.content;
-  const hasToolCalls = Array.isArray(assistantMessage?.tool_calls) && assistantMessage.tool_calls.length > 0;
-  // Tool-call turns legitimately have null/empty text content. Preserve them for
-  // callers that implement a tool execution loop instead of treating them as failures.
-  if (!hasToolCalls && (typeof answer !== "string" || !answer.trim())) {
-    throw new Error("GROQ_EMPTY_RESPONSE: The companion received no text or tool call.");
-  }
-  return result;
 }
 
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   const configuredProvider = ENV.aiPrimaryProvider?.trim().toLowerCase();
   // An explicit provider setting always wins. When unset, retain the existing
   // deployment behavior: use Groq when its key is present, otherwise use Forge.
-  if (configuredProvider === "groq" || (!configuredProvider && ENV.groqApiKey)) {
+  if (configuredProvider === "groq" || (!configuredProvider && groqKeys().length)) {
     return invokeGroq(params);
   }
   if (configuredProvider && !["forge", "manus"].includes(configuredProvider)) {
