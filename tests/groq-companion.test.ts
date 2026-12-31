@@ -55,7 +55,7 @@ describe("Numinous Path Groq companion", () => {
 
   it("does not leak provider response bodies on rate limits", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 429, text: async () => "PRIVATE READING" }));
-    await expect(invokeLLM({ messages: [{ role: "user", content: "What does this mean?" }] })).rejects.toThrow("GROQ_RATE_LIMITED");
+    await expect(invokeLLM({ messages: [{ role: "user", content: "What does this mean?" }] })).rejects.toThrow("GROQ_RATE_LIMIT");
   });
 
   it("preserves required tool choice when several tools are available", async () => {
