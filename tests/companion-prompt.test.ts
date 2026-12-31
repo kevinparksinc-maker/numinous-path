@@ -180,7 +180,7 @@ describe("companion prompt", () => {
     expect(angelic).toContain("Immediate Foundation: Hahaiah — supplied interpretive themes: refuge, dreams, hidden mysteries, discretion.");
     expect(angelic).toContain("Divine Alignment: Lecabel — supplied interpretive themes: knowledge, teaching, mathematics, agriculture.");
     expect(angelic).toContain("Practical Action: Menadel — supplied interpretive themes: work, livelihood, stability, release from unjust constraint.");
-    expect(angelic).toContain("Internal Obstacle: Iah-hel — supplied interpretive themes: contemplation, high sciences, meditation, solitude.");
+    expect(angelic).toContain("Internal Obstacle: Iah-hel — supplied interpretive themes: wisdom, philosophy, solitude, tranquility.");
     expect(angelic).toContain("Sustained Outcome: Mikael — supplied interpretive themes: travel safety, uncovering conspiracies, diplomacy, discernment.");
     expect(angelic).toContain("Turn the themes into a clear, direct spiritual message");
     expect(angelic).not.toMatch(/Shem HaMephorash angel #|traditional choir grouping|group [1-9] of 9|source reference:/i);
