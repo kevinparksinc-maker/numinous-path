@@ -4,6 +4,7 @@ import { buildUnifiedSynthesisContext } from "../lib/unified-synthesis";
 import { buildSpreadSynthesisContext } from "../lib/spread-synthesis";
 import { invokeLLM } from "./_core/llm";
 import { invokeGemini } from "./gemini";
+import { apiKeys } from "./api-keys";
 
 type CompanionTurn = { role: "user" | "assistant"; content: string };
 
@@ -11,7 +12,7 @@ const POSITION_BATCH_SIZE = 3;
 const STAGE_MAX_TOKENS = 1500;
 
 function modelName() {
-  return process.env.GROQ_API_KEY
+  return apiKeys("GROQ").length
     ? process.env.GROQ_MODEL || "openai/gpt-oss-120b"
     : "claude-sonnet-4-6";
 }
@@ -149,7 +150,7 @@ export async function runStagedCompanionReply(
   messages: CompanionTurn[],
 ): Promise<{ message: string; stages: number }> {
   // Gemini first: the whole reading in one call. Groq's staged path is the backup.
-  if (process.env.GEMINI_API_KEY) {
+  if (apiKeys("GEMINI").length) {
     try {
       const message = await invokeGemini([
         { role: "system", content: buildCompanionPrompt(reading) },
