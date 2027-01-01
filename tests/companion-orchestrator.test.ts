@@ -66,6 +66,8 @@ describe("staged Companion orchestration", () => {
     }, [{ role: "user", content: "What is the message?" }]);
 
     const finalSystem = invokeMock.mock.calls.at(-1)?.[0].messages[0].content;
+    const firstCardPrompt = invokeMock.mock.calls[0]?.[0].messages[0].content;
+    expect(firstCardPrompt).toContain("The result will appear directly beneath this individual card.");
     expect(finalSystem).toContain("distinct, unmistakable interpretation by name and exact position");
     expect(result.cardInterpretations).toHaveLength(2);
     expect(result.cardInterpretations?.map((item) => item.position)).toEqual(["Central message", "Guidance"]);
