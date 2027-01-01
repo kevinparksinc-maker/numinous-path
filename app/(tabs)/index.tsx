@@ -104,8 +104,11 @@ export default function PathScreen() {
     try {
       let result;
       try {
+        // A retry must not feed the old fallback/error sentence back to the model
+        // as though it were a prior interpretation.
+        const requestReading = fallbackReading ? { ...active, initialReading: "" } : active;
         result = await companion.mutateAsync({
-          reading: active,
+          reading: requestReading,
           messages: [{ role: "user", content: "Interpret the complete saved reading now. Give the integrated message in the required Numinous voice; do not repeat the instructions or recite the metadata." }],
         });
         if (!result.message?.trim()) throw new Error("AI returned an empty reading");
