@@ -6,6 +6,7 @@ describe("Angelic Wisdom deck", () => {
     expect(SHEM_72_ANGELS).toHaveLength(72);
     expect(MCHENRY_ARCHANGELS).toHaveLength(6);
     expect(ANGELIC_WISDOM_DECK).toHaveLength(78);
+    expect(new Set(ANGELIC_WISDOM_DECK.map((angel) => angel.name)).size).toBe(78);
     expect(SHEM_72_ANGELS[0].name).toBe("Vehuiah");
     expect(SHEM_72_ANGELS[71].name).toBe("Mumiah");
     expect(MCHENRY_ARCHANGELS.map((angel) => angel.name)).toEqual(["Michael", "Metatron", "Gabriel", "Haniel", "Samael", "Uriel"]);
