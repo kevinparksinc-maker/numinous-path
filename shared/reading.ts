@@ -6,6 +6,12 @@ export type CardSelection = {
   reversed: boolean;
 };
 
+export type CardInterpretation = {
+  position: string;
+  card: string;
+  interpretation: string;
+};
+
 export type ActiveReading = {
   id: string;
   createdAt: string;
@@ -14,6 +20,7 @@ export type ActiveReading = {
   intention: string;
   cards: CardSelection[];
   initialReading: string;
+  cardInterpretations?: CardInterpretation[];
 };
 
 export type CompanionMessage = {
