@@ -55,7 +55,7 @@ describe("staged Companion orchestration", () => {
   });
 
   it("keeps Angelic final synthesis continuous and free of deck metadata", async () => {
-    await runStagedCompanionReply({
+    const result = await runStagedCompanionReply({
       ...reading,
       method: "angelic",
       spreadName: "Angelic Wisdom",
@@ -67,6 +67,10 @@ describe("staged Companion orchestration", () => {
 
     const finalSystem = invokeMock.mock.calls.at(-1)?.[0].messages[0].content;
     expect(finalSystem).toContain("distinct, unmistakable interpretation by name and exact position");
+    expect(result.cardInterpretations).toHaveLength(2);
+    expect(result.cardInterpretations?.map((item) => item.position)).toEqual(["Central message", "Guidance"]);
+    expect(result.cardInterpretations?.map((item) => item.card)).toEqual(["Vehuiah", "Michael"]);
+    expect(result.cardInterpretations?.every((item) => item.interpretation.includes("Stage evidence"))).toBe(true);
     expect(finalSystem).toContain("coherent, continuous reading");
     expect(finalSystem).toContain("Do not use titled or numbered position sections");
     expect(finalSystem).toContain("Do not call the selections “angel cards.”");
