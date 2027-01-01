@@ -116,10 +116,13 @@ async function interpretBatch(
           buildSpreadSynthesisContext(subset),
         ].join("\n\n")
       : buildCompanionPrompt(subset),
-    "STAGED INTERPRETATION — POSITION ANALYSIS, NOT THE FINAL READING",
+    reading.method === "angelic"
+      ? "INDIVIDUAL ANGEL CARD INTERPRETATION — READER-FACING TEXT"
+      : "STAGED INTERPRETATION — POSITION ANALYSIS, NOT THE FINAL READING",
     "LANGUAGE RULE FOR ALL STAGES: Use simple, natural language in internal evidence notes and final interpretation. Preserve authentic, established spiritual and tradition-specific terms when they are accurate and meaningful; do not remove or genericize them just because they are esoteric. Explain unfamiliar terms plainly when needed. Avoid invented, awkward, academic, clinical, corporate, inflated, or needlessly complicated wording. Do not copy confusing spread labels into interpretive prose; express their meaning clearly while preserving the purpose of each position. Avoid vague filler and phrases that sound profound without making a specific point.",
-    "Analyze only the supplied positions in this batch. State the exact symbol's direct message, position-specific meaning, orientation, and strongest relevance to the reader's question. Do not invent missing evidence.",
-    "Return concise but substantive evidence notes preserving each symbol's distinct contribution and any tension or agreement. Do not write the final whole-spread reading.",
+    reading.method === "angelic"
+      ? "Interpret only the single named angel in its exact position. Write 1–2 substantive paragraphs that explain its distinct message, why it matters in this position, and how it relates to the reader's actual question. Use reference themes internally, but do not expose theme lists, angel numbers, choir/group names, catalog metadata, or sources. Do not invent correspondences or circumstances. The result will appear directly beneath this individual card."
+      : "Analyze only the supplied positions in this batch. State the exact symbol's direct message, position-specific meaning, orientation, and strongest relevance to the reader's question. Do not invent missing evidence. Return concise but substantive evidence notes preserving each symbol's distinct contribution and any tension or agreement. Do not write the final whole-spread reading.",
     "This is analysis batch " + batchNumber + " of " + totalBatches + ".",
   ].filter(Boolean).join("\n\n");
 
@@ -149,7 +152,7 @@ async function interpretBatch(
 export async function runStagedCompanionReply(
   reading: ActiveReading,
   messages: CompanionTurn[],
-): Promise<{ message: string; stages: number }> {
+): Promise<{ message: string; stages: number; cardInterpretations?: Array<{ position: string; card: string; interpretation: string }> }> {
   // Gemini first: the whole reading in one call. Groq's staged path is the backup.
   if (apiKeys("GEMINI").length) {
     try {
@@ -157,7 +160,24 @@ export async function runStagedCompanionReply(
         { role: "system", content: buildCompanionPrompt(reading) },
         ...messages,
       ]);
-      return { message, stages: 1 };
+      const cardInterpretations: Array<{ position: string; card: string; interpretation: string }> = [];
+      if (reading.method === "angelic") {
+        for (const card of reading.cards) {
+          const singleCardReading: ActiveReading = { ...reading, cards: [card], initialReading: "" };
+          const cardSystem = [
+            buildCompanionPrompt(singleCardReading),
+            "INDIVIDUAL ANGEL CARD INTERPRETATION — READER-FACING TEXT",
+            "Interpret only the named angel in the exact position shown. Write 1–2 substantive paragraphs in clear, natural language. Explain the angel's distinct message here, how it answers or informs the reader's question, and what this position contributes. Address the actual subject of the question rather than automatically addressing the reader. Use the angel's verified thematic evidence internally, but never list or expose database themes, angel numbers, choir names, group numbers, catalog details, or source metadata. Do not invent unsupported correspondences or circumstances. This is symbolic guidance, not a guaranteed prediction.",
+          ].join("\n\n");
+          const interpretation = await invokeGemini([
+            { role: "system", content: cardSystem },
+            ...messages,
+          ], { maxTokens: 1200 });
+          if (!interpretation.trim()) throw new Error("ANGEL_CARD_INTERPRETATION_EMPTY");
+          cardInterpretations.push({ position: card.position, card: card.card, interpretation: interpretation.trim() });
+        }
+      }
+      return { message, stages: 1 + cardInterpretations.length, cardInterpretations };
     } catch (error) {
       console.warn("[Gemini] failed, using Groq:", error instanceof Error ? error.message : error);
     }
@@ -171,8 +191,9 @@ export async function runStagedCompanionReply(
   const positions = reading.method === "unified"
     ? reading.cards.filter((entry) => entry.position.startsWith("Tarot"))
     : reading.cards;
-  const batches = splitIntoBatches(positions);
+  const batches = splitIntoBatches(positions, reading.method === "angelic" ? 1 : POSITION_BATCH_SIZE);
   const evidenceNotes: string[] = [];
+  const cardInterpretations: Array<{ position: string; card: string; interpretation: string }> = [];
   let stageCount = 0;
 
   const analyzeResiliently = async (batch: CardSelection[], label: string): Promise<void> => {
@@ -186,6 +207,13 @@ export async function runStagedCompanionReply(
         Math.max(batches.length, stageCount),
       );
       evidenceNotes.push("POSITION EVIDENCE " + label + "\n" + note);
+      if (reading.method === "angelic" && batch.length === 1) {
+        cardInterpretations.push({
+          position: batch[0].position,
+          card: batch[0].card,
+          interpretation: note.trim(),
+        });
+      }
     } catch (error) {
       const detail = error instanceof Error ? error.message : "";
       if (detail.includes("GROQ_INPUT_TOO_LARGE") && batch.length > 1) {
@@ -279,5 +307,9 @@ export async function runStagedCompanionReply(
   }
   const message = responseText(finalResult);
   if (!message) throw new Error("GROQ_EMPTY_RESPONSE: Final synthesis returned no text.");
-  return { message, stages: preparedConversation.stages + stageCount + 1 };
+  return {
+    message,
+    stages: preparedConversation.stages + stageCount + 1,
+    ...(reading.method === "angelic" ? { cardInterpretations } : {}),
+  };
 }
