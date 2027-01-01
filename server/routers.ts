@@ -179,7 +179,7 @@ export const appRouter = router({
             stages: result.stages,
             positionCount: input.reading.cards.length,
           });
-          return { message: result.message };
+          return { message: result.message, cardInterpretations: result.cardInterpretations ?? [] };
         } catch (error) {
           // Never return raw provider error bodies or request data.
           const failure = error instanceof ApiProviderError ? error : undefined;
