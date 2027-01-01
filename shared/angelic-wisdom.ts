@@ -35,7 +35,7 @@ const names: Array<[string, string[]]> = [
   ["Mebahel", ["Mebahel"]],
   ["Hariel", ["Harhiel"]],
   ["Hakamiah", ["Hekamiah", "Hakamia"]],
-  ["Lauviah", ["Lau"]],
+  ["Lauviah II", ["Lauviah 2", "Lau"]],
   ["Caliel", ["Kaliel"]],
   ["Leuviah", ["Leviah"]],
   ["Pahaliah", ["Pahaliel"]],
