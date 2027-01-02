@@ -16,7 +16,7 @@ const activeReadingSchema = z.object({
   spreadName: z.string().min(1).max(120),
   intention: z.string().max(1200),
   cards: z.array(z.object({
-    position: z.string().min(1).max(300),
+    position: z.string().min(1).max(3000),
     card: z.string().min(1).max(1800),
     reversed: z.boolean(),
   })).min(1).max(11),
